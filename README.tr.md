@@ -8,7 +8,7 @@ InkTrace, fotoğrafları tarayıcıda dövme şablonuna dönüştürür. Hesap, 
 
 Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya Edge ile aç. vendor klasörünü aynı dizinde tut. Kurulum gerekmez.
 
-1. En fazla 20 MB boyutunda JPG, PNG veya WebP seç. İşe kırparak başla. Kırpma elle yaptığın düzenlemeleri temizler. Sıfırla, ilk fotoğrafı ve varsayılan ayarları geri getirir.
+1. En fazla 20 MB boyutunda JPG, PNG veya WebP seç. İşe kırparak başla. İptal için Kırp düğmesine tekrar bas veya Esc tuşunu kullan. Geri ile kırpmadan önceki görüntüyü ve elle yaptığın düzenlemeleri geri getirebilirsin. Sıfırla, ilk fotoğrafı ve varsayılan ayarları geri getirir.
 2. TEED AI seçimini kapatarak klasik konturu dene. Yüksek detay, model girdisinin uzun kenar sınırını 768 pikselden 1536 piksele çıkarır ve daha fazla bellek kullanır. Çalışma görseli en çok 2400 piksel uzun kenar ve 4 megapikseldir.
 3. Detayı, kalınlığı ve pürüz azaltmayı ayarla. Kopukları bağla kısa boşlukları birleştirir. Noktalı gölge koyu alanları noktalarla gösterir. **Arka planı sil** ile dövmenin çevresini çiz. Seçimin dışındaki stencil çizgileri silinir. Kalem ve silgiyle düzeltme yap. Geri ve İleri ile bu işlemleri değiştirebilirsin.
 4. Gerekiyorsa yatay aynala. Mor önizleme yalnız ekranda görünür. Siyah çizimi beyaz veya şeffaf zeminli PNG olarak indir. SVG seçeneği piksel sınırlarını izleyen kapalı vektör yolları üretir.

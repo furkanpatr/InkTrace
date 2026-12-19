@@ -8,11 +8,16 @@ const base=document.createElement('canvas')
 const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
-const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onChange:compose})
+let region, beforeCrop
+const past=[], future=[]
+const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onChange(newEdit){
+ if(newEdit)future.length=0
+ compose()
+}})
 function status(message){
  const hints={
   pan:tr('Yakınlaştırıp sürükle.','Zoom in and drag.'),
-  crop:tr('Dikdörtgen çiz. Kırpma önceki fırça ve seçim işlemlerini siler.','Drag a rectangle. Cropping clears brush edits and selections.'),
+  crop:tr('Alanı çiz. İptal için tekrar Kırp’a bas veya Esc kullan.','Drag a rectangle. Press Crop again or Esc to cancel.'),
   lasso:tr('Dövmenin çevresini çiz. Dışarıdaki çizgiler silinir.','Trace around the tattoo to erase everything outside.'),
   pen:tr('Çizgi eklemek için sürükle.','Drag to add lines.'),
   eraser:tr('Çizgileri silmek için sürükle.','Drag to erase lines.'),
@@ -54,6 +59,7 @@ function show(i){
  photo.style.clipPath=checked('flip')?'inset(0 0 0 '+(100-pos)+'%)':'inset(0 '+(100-pos)+'% 0 0)'
 }
 function activate(name,i=2){
+ if(name!=='crop')beforeCrop=null
  tool=name
  editor.tool(name)
  tools.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===name))
@@ -61,13 +67,46 @@ function activate(name,i=2){
  show(i);status()
 }
 tabs.forEach((b,n)=>b.onclick=()=>activate('compare',n))
-tools.forEach(b=>b.onclick=()=>activate(b.dataset.tool,b.dataset.tool==='crop'?0:2))
+function currentView(){
+ return {mode,tool,split:split.value,view:editor.view()}
+}
+function cancelCrop(){
+ if(!beforeCrop)return
+ const previous=beforeCrop
+ editor.restoreView(previous.view)
+ split.value=previous.split
+ activate(previous.tool,previous.mode)
+}
+tools.forEach(b=>b.onclick=()=>{
+ if(b.dataset.tool!=='crop')return activate(b.dataset.tool)
+ if(beforeCrop)return cancelCrop()
+ beforeCrop=currentView()
+ editor.fit()
+ activate('crop',0)
+})
+window.addEventListener('keydown',e=>{if(e.key==='Escape')cancelCrop()})
 split.oninput=()=>show(1)
 $('plus').onclick=()=>editor.zoom(1.35)
 $('minus').onclick=()=>editor.zoom(1/1.35)
 $('fit').onclick=()=>editor.fit()
-$('undo').onclick=()=>editor.undo()
-$('redo').onclick=()=>editor.redo()
+function snapshot(){
+ return {...(beforeCrop||currentView()),region,cm:$('cm').value,edits:editor.edits()}
+}
+function restoreCrop(from,to){
+ to.push(snapshot())
+ const state=from.pop()
+ mount(state.region,state)
+}
+$('undo').onclick=()=>{
+ if(beforeCrop)return cancelCrop()
+ if(editor.canUndo())editor.undo()
+ else if(past.length)restoreCrop(past,future)
+}
+$('redo').onclick=()=>{
+ if(beforeCrop)return cancelCrop()
+ if(editor.canRedo())editor.redo()
+ else if(future.length)restoreCrop(future,past)
+}
 $('brush').oninput=()=>{
  editor.brush(+$('brush').value)
  $('brushSize').value=$('brush').value+' px'
@@ -77,8 +116,8 @@ function compose(){
  const ctx=ink.getContext('2d')
  ctx.drawImage(base,0,0)
  editor.apply(ctx)
- $('undo').disabled=!editor.canUndo()
- $('redo').disabled=!editor.canRedo()
+ $('undo').disabled=!editor.canUndo()&&!past.length
+ $('redo').disabled=!editor.canRedo()&&!future.length
 }
 function draw(){
  clearTimeout(timer);timer=null
@@ -127,26 +166,30 @@ $('flip').onchange=()=>{
 }
 $('purple').onchange=()=>ink.classList.toggle('purple',checked('purple'))
 $('cm').oninput=info
-function mount(source){
+function mount(area,state){
  stopInference()
  $('printPages')?.replaceChildren()
  gray=null;prediction=null
- w=source.width;h=source.height
+ region=area
+ w=area.width;h=area.height
  for(const c of [ink,photo,base]){c.width=w;c.height=h}
  const ctx=photo.getContext('2d')
- ctx.drawImage(source,0,0)
+ ctx.drawImage(original,area.x,area.y,w,h,0,0,w,h)
  const data=ctx.getImageData(0,0,w,h).data
  gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2])
- split.value=50
- $('cm').value=Math.max(1,Math.min(12,Math.floor(270*w/h)/10))
- layout();editor.reset(w,h);activate('compare',1);info();engine()
+ split.value=state?.split??50
+ $('cm').value=state?.cm??Math.max(1,Math.min(12,Math.floor(270*w/h)/10))
+ layout();editor.reset(w,h)
+ if(state?.edits)editor.restoreEdits(state.edits)
+ if(state?.view)editor.restoreView(state.view)
+ activate(state?.tool??'compare',state?.mode??1);info();engine()
 }
 function crop(x,y,width,height){
- const c=document.createElement('canvas')
- c.width=width;c.height=height
- c.getContext('2d').drawImage(photo,x,y,width,height,0,0,width,height)
- mount(c)
+ const previous=snapshot()
+ past.push(previous)
+ future.length=0
+ mount({x:region.x+x,y:region.y+y,width,height},{mode:previous.mode,split:previous.split})
 }
 function reset(){
  if(!original)return
@@ -154,7 +197,8 @@ function reset(){
  $('ai').checked=$('bridge').checked=true
  $('brush').value=6;$('brush').oninput()
  $('flip').onchange();$('purple').onchange()
- preset(0);mount(original)
+ past.length=future.length=0
+ preset(0);mount({x:0,y:0,width:original.width,height:original.height})
 }
 $('reset').onclick=reset
 async function load(file){

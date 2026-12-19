@@ -160,7 +160,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     history.length = cursor
     history.push(edit)
     cursor++
-    onChange()
+    onChange(true)
   })
   for (const name of ['pointercancel', 'lostpointercapture']) {
     stage.addEventListener(name, event => {
@@ -175,6 +175,20 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
   return {
     tool, fit, zoom,
     scale: () => scale,
+    view: () => ({scale, dx, dy}),
+    restoreView(view) {
+      cancel()
+      scale = view.scale
+      dx = view.dx
+      dy = view.dy
+      transform()
+    },
+    edits: () => history.slice(0, cursor),
+    restoreEdits(edits) {
+      history.length = 0
+      for (const edit of edits) history.push(edit)
+      cursor = history.length
+    },
     brush(px) { if (+px > 0) size = +px },
     reset(w, h) {
       width = overlay.width = w

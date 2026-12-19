@@ -8,7 +8,7 @@ Turn a photo into a tattoo stencil in your browser. The downloaded app runs offl
 
 Download and extract the repository, then open **index.html** in a recent desktop Chrome or Edge browser. Keep the vendor folder alongside it. Select **English** in the header. No build or installation is required.
 
-1. Drop a JPEG, PNG or WebP (up to 20 MB). Crop before drawing. Cropping clears manual edits. Reset restores the imported image and defaults.
+1. Drop a JPEG, PNG or WebP (up to 20 MB). Crop before drawing. Press Crop again or Esc to cancel. Undo restores the previous crop and manual edits. Reset restores the imported image and defaults.
 2. Compare TEED with classic contours by toggling TEED AI. High detail raises the model input limit from 768 to 1536 pixels on the long edge. It uses more memory. The working image is limited to 2400 pixels per side and 4 megapixels.
 3. Adjust line width, detail, smoothing, short gap linking and optional dot shading. Trace around the subject with **Remove background** to clear the surrounding stencil. Use the pen, eraser, undo and redo to refine it. The original photo stays intact.
 4. Mirror if required. Purple is a preview only. Export black ink as PNG (white or transparent background) or SVG (vector paths following the pixel grid, not editable centerlines).
