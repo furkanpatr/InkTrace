@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'none'; style-src 'unsafe-inline'">
+<title>InkTrace — Stencil Atölyesi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141515;color:#f6f5f0;font:15px 'Segoe UI',sans-serif}button,select,input{font:inherit;accent-color:#ff6937}button,select{color:inherit;background:#282929;border:1px solid #414242;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:600}button:hover{filter:brightness(1.2)}:focus-visible{outline:3px solid #ff9565}button:disabled{opacity:.5}
+header,.row,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #333;padding:17px 5%}strong{font:bold 26px Arial;letter-spacing:-1.4px}i{color:#ff6937;font-size:30px;margin-right:9px;letter-spacing:-3px}small,#meta,footer{color:#afb2b1;font-size:13px}small:before{content:'●';color:#91dda7;margin-right:7px}main,footer{max-width:1480px;width:90%;margin:auto}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1.3px;margin:0 0 5px}nav{margin:27px 0 22px}.orange{background:#ff6937;color:#171412;border-color:transparent}main>div{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:20px}
+article,aside{border:1px solid #393a39;border-radius:18px;background:#1e1f1f;overflow:hidden}article{display:flex;flex-direction:column}.tabs{display:flex;justify-content:center;padding:12px;gap:5px}.tabs button{font-size:14px;border:none;background:transparent;color:#aaa;padding:10px 14px}button[aria-pressed=true]{background:#383939;color:white}
+#stage{flex:1;display:grid;place-items:center;background:radial-gradient(#393a39 1px,transparent 1px) 0 0/16px 16px,#191a1a;padding:22px;min-height:320px}#frame{position:relative;box-shadow:0 7px 22px #0005}canvas{display:block;width:100%;height:100%}#photo{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}#split{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}#divider{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white;pointer-events:none;box-shadow:0 0 4px #0006}#divider:before{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:white;color:black;font:bold 22px/38px Arial;width:38px;text-align:center;box-shadow:0 1px 6px #0004}#frame:focus-within{outline:2px solid coral}#status{text-align:center;padding:13px;font-size:13px;color:#bbb}
+aside{padding:21px}h2{font-size:18px;margin:0}#reset{border:none;background:none;padding:5px;color:#ff895e;font-size:14px}label{display:block;margin:20px 0 8px;font-weight:500}output{float:right;color:#ff895e;font:14px monospace}select,input[type=range]{width:100%;margin:0}select{padding:10px}hr{border:0;border-top:1px solid #393a39;margin:21px 0}#cm{width:82px;border-radius:7px;border:1px solid #444;background:#141515;padding:8px;color:white}.actions{margin-top:18px}.actions button{flex:1;padding:13px 4px;font-size:14px}footer{padding:17px 0 28px}footer button{font-size:13px;padding:7px 12px}#paper{display:none}[hidden]{display:none!important}
+@media(max-width:850px){main>div{grid-template-columns:1fr}#stage{min-height:245px;padding:10px}main,footer{width:94%}nav{margin:17px 0;flex-wrap:wrap}header{padding:12px 3%}small{font-size:11px}strong{font-size:21px}#meta{font-size:12px}.tabs button{padding:8px}aside{padding:16px}label{margin-top:14px}footer{flex-wrap:wrap}}
+
+#stage{overflow:hidden;min-width:0;flex:auto;height:clamp(300px,52vh,640px)}
+article{align-self:start;position:sticky;top:10px}
+#overlay{position:absolute;inset:0}
+#frame[data-mirror="1"] canvas{transform:scaleX(-1)}
+#ink.purple{filter:url(#violet)}
+.tools,.view, .checks{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;padding:10px}
+.tools button,.view button,#lang{font-size:13px;padding:9px 11px}
+.tools button[aria-pressed=true]{color:#ffae84;border-color:coral;background:#38251e}
+.view{border-top:1px solid #383939}
+.view label,.checks label{margin:0}
+.view input{width:92px!important;vertical-align:middle}
+.checks{justify-content:start;padding:10px 0 0;gap:12px}
+.checks label{flex:1 0 43%;font-size:14px}
+#status{min-height:46px;padding:10px 14px;line-height:1.5}
+#size{font-size:13px;color:#bbb;margin:8px 0}
+.actions{gap:6px}.actions button{padding:12px 6px}
+header small{margin-left:auto}#lang{width:auto}
+#brushBox{font-size:13px}#zoomLabel{font-variant-numeric:tabular-nums}
+@media(max-width:850px){article{position:static}#stage{height:44vh}header{flex-wrap:wrap}header small{order:3}main>div{grid-template-columns:minmax(0,1fr)}.tools button,.view button{padding:9px}#brushBox{width:100%;text-align:center}}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.actions button{align-self:stretch;font-size:14px}
+#printBtn{flex:1.45}
+#printPages small:before{content:none}
+@media(max-width:850px){#stage{height:clamp(245px,82vw,410px)}}
+
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="violet" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".64" intercept=".36"/><feFuncG type="linear" slope=".85" intercept=".15"/><feFuncB type="linear" slope=".36" intercept=".64"/></feComponentTransfer></filter></svg>
+<header><strong><i>///</i> InkTrace</strong><small><span data-en="Your photo stays on this device">Fotoğraf cihazında kalır</span></small><select id="lang" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select></header>
+<main><nav><div><h1><span data-en="Stencil studio">Stencil atölyesi</span></h1><div id="meta"></div></div><button class="orange" id="upload"><span data-en="＋ Choose photo">＋ Fotoğraf seç</span></button><input type="file" accept="image/jpeg,image/png,image/webp" hidden id="file"></nav>
+<div><article>
+<div class="tabs"><button><span data-en="Original">Orijinal</span></button><button aria-pressed="true"><span data-en="Compare">Karşılaştır</span></button><button><span data-en="Stencil">Stencil</span></button></div>
+<div id="stage"><div id="frame"><canvas id="ink"></canvas><canvas id="photo"></canvas><input type="range" min="0" max="100" value="50" id="split"><div id="divider"></div><canvas id="overlay"></canvas></div></div>
+<div class="tools">
+<button data-tool="pan"><span data-en="Pan">Taşı</span></button><button data-tool="crop"><span data-en="Crop">Kırp</span></button><button data-tool="lasso"><span data-en="Remove background">Arka planı sil</span></button><button data-tool="pen"><span data-en="Pen">Kalem</span></button><button data-tool="eraser"><span data-en="Eraser">Silgi</span></button>
+<button id="undo"><span data-en="↶ Undo">↶ Geri</span></button><button id="redo"><span data-en="↷ Redo">↷ İleri</span></button>
+</div>
+<div class="view"><button id="minus" aria-label="Uzaklaştır / Zoom out">−</button><button id="fit"><span data-en="Fit">Sığdır</span></button><button id="plus" aria-label="Yakınlaştır / Zoom in">＋</button><label id="brushBox" hidden><span data-en="Brush">Fırça</span> <input id="brush" type="range" min="1" max="80" value="6"> <output id="brushSize">6 px</output></label></div>
+<div role="status" id="status"></div></article>
+<aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
+<div class="checks"><label><input type="checkbox" id="ai" checked> TEED AI</label><label><input type="checkbox" id="hd"> <span data-en="High detail">Yüksek detay</span></label></div>
+<label for="style"><span data-en="Style">Stil</span></label><select id="style"><option data-en="Fine line">İnce çizgi</option><option data-en="Bold outline">Kalın kontur</option><option>Blackwork</option></select>
+<label for="detail"><span data-en="Detail">Detay</span> <output></output></label><input id="detail" type="range" value="60">
+<label for="weight"><span data-en="Line width">Çizgi kalınlığı</span> <output></output></label><input id="weight" type="range" min="1" max="6" value="1">
+<label for="smooth"><span data-en="Smoothing">Pürüz azaltma</span> <output></output></label><input id="smooth" type="range" max="5" value="2">
+<div class="checks">
+<label><input type="checkbox" id="bridge" checked> <span data-en="Link gaps">Kopukları bağla</span></label>
+<label><input type="checkbox" id="shadow"> <span data-en="Dot shading">Noktalı gölge</span></label>
+<label><input type="checkbox" id="flip"> <span data-en="Mirror">Yatay aynala</span></label>
+<label><input type="checkbox" id="purple"> <span data-en="Purple preview">Mor önizleme</span></label>
+</div><hr>
+<label class="row"><span data-en="Print width (cm)">Baskı eni (cm)</span><input id="cm" type="number" min="1" max="180" step="0.1" required value="12"></label>
+<div id="size"></div>
+<label><input type="checkbox" id="transparent"> <span data-en="Transparent PNG">Şeffaf PNG</span></label>
+<div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
+<footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js"></script><script src="editor.js"></script><script src="export.js"></script><script src="studio.js"></script></body></html>

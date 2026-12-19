@@ -1,0 +1,25 @@
+# Local research, references, credentials and unpublished files stay private.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/README.tr.md
+!/index.html
+!/studio.js
+!/editor.js
+!/contours.js
+!/edges.js
+!/export.js
+!/demo.js
+!/chelsea.png
+!/test.cjs
+!/package.json
+!/package-lock.json
+!/vendor/
+/vendor/*
+!/vendor/offline.js
+!/vendor/TEED-LICENSE.txt
+!/vendor/ORT-LICENSE.txt
+!/vendor/ThirdPartyNotices.txt
+!/vendor/teed.onnx
+!/vendor/ort.wasm.min.js

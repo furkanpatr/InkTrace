@@ -1,0 +1,29 @@
+# InkTrace
+
+[__Türkçe__](README.tr.md)
+
+Turn a photo into a tattoo stencil in your browser. The downloaded app runs offline, with no account, API key or server. Image processing happens on the device. Works best with clear, high-contrast subjects. Review fine details before transferring a design.
+
+## Start
+
+Download and extract the repository, then open **index.html** in a recent desktop Chrome or Edge browser. Keep the vendor folder alongside it. Select **English** in the header. No build or installation is required.
+
+1. Drop a JPEG, PNG or WebP (up to 20 MB). Crop before drawing. Cropping clears manual edits. Reset restores the imported image and defaults.
+2. Compare TEED with classic contours by toggling TEED AI. High detail raises the model input limit from 768 to 1536 pixels on the long edge. It uses more memory. The working image is limited to 2400 pixels per side and 4 megapixels.
+3. Adjust line width, detail, smoothing, short gap linking and optional dot shading. Trace around the subject with **Remove background** to clear the surrounding stencil. Use the pen, eraser, undo and redo to refine it. The original photo stays intact.
+4. Mirror if required. Purple is a preview only. Export black ink as PNG (white or transparent background) or SVG (vector paths following the pixel grid, not editable centerlines).
+5. Choose a width in centimetres and use **Print / PDF**. Each A4 sheet holds 18 × 27 cm of artwork. Print at 100%, disable headers and footers, and check the scale with a ruler. Align tiles using the marks. Maximum 100 pages. PNG pixel dimensions do not set physical print size.
+
+Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
+
+## Development
+
+Use Node.js 22 or 24 and installed Chrome. Run `npm ci` then `npm test`. Set `BROWSER_CHANNEL=msedge` to use Edge. The browser tests run offline and cover import, responsive layout, drawing, export, A4 PDF page count and fallback when workers fail. They do not validate physical output.
+
+## License and credits
+
+Original application code is [MIT licensed](LICENSE). Keep third-party notices with distributions.
+
+- [TEED ONNX by Shaboomi](https://huggingface.co/Shaboomi/teed-onnx/tree/21b62020eba372c54ef1d9c07f9a3eb8adc364ab), based on [TEED by Xavier Soria Poma et al.](https://github.com/xavysp/TEED). [MIT notice](vendor/TEED-LICENSE.txt).
+- [ONNX Runtime Web 1.22.0](https://github.com/microsoft/onnxruntime/tree/v1.22.0) by Microsoft. [MIT notice](vendor/ORT-LICENSE.txt) and [third-party notices](vendor/ThirdPartyNotices.txt). The runtime, WebAssembly and model are bundled in vendor/offline.js for local use.
+- [Chelsea](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.chelsea) by Stefan van der Walt, CC0, included in chelsea.png and demo.js.
