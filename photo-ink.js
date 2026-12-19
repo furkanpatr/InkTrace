@@ -181,9 +181,35 @@
     }
   }
 
+  // A narrow line of lettering can lie between two long wrist shadows.
+  // Allow a narrow seam in a pair of photos. Keep space for accents.
+  function cleanLettering(out,w,h){
+    const rows=new Uint32Array(h)
+    let total=0
+    for(let i=0;i<out.length;i++)if(out[i]===1){rows[Math.floor(i/w)]++;total++}
+    const band=Math.ceil(h*.3)
+    let sum=0,peak=0,bottom=0
+    for(let y=0;y<h;y++){
+      sum+=rows[y]-(y>=band?rows[y-band]:0)
+      if(sum>peak){peak=sum;bottom=y}
+    }
+    if(!total||peak<total*.67)return
+    for(const dir of [-1,1]){
+      let gap=0
+      for(let y=dir===1?bottom:bottom-band+1;y>=0&&y<h;y+=dir){
+        gap=rows[y]>w*.004?0:gap+1
+        if(gap<h*.08)continue
+        if(dir===1)out.fill(0,y*w)
+        else out.fill(0,0,y*w)
+        break
+      }
+    }
+  }
+
   // Pick an extraction preset from stroke morphology, not object recognition.
-  window.suggestStyle=function(gray,w,h,bounds=focusBounds(gray,w,h)){
+  window.suggestStyle=function(gray,w,h,bounds=focusBounds(gray,w,h),rgba){
    if(Math.min(w,h)<16)return 'auto'
+   const stride=w
    if(bounds){
      const width=w-bounds.left-bounds.right
      const subject=new Uint8Array(width*h)
@@ -197,11 +223,20 @@
    const ink=new Uint8Array(w*h)
    const broad=background(a,w,h,Math.max(14,Math.round(.18*size)))
    let fine=0,rough=0,solid=0,count=0,dots=0,mirror=0,wide=0
+   let red=0,green=0,blue=0,strong=0
+   const rows=new Uint32Array(h)
    for(let i=0;i<ink.length;i++){
      ink[i]=bg[i]-a[i]>Math.max(14,bg[i]*.21)?1:0
      count+=ink[i]
      if(broad[i]-a[i]>Math.max(24,broad[i]*.45)&&!ink[i])wide++
-
+     if(bg[i]-a[i]>Math.max(40,bg[i]*.36)){rows[Math.floor(i/w)]++;strong++}
+     if(rgba){
+       const k=4*(bounds?Math.floor(i/w)*stride+bounds.left+i%w:i)
+       const R=rgba[k],G=rgba[k+1],B=rgba[k+2]
+       if(R-G>50&&R-B>30&&G<B+8)red++
+       if(G-R>12&&G-B>6)green++
+       if(B-R>40&&B-G>12)blue++
+     }
    }
    const density=box(ink,w,h,Math.max(2,Math.round(r*.45)))
    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
@@ -217,6 +252,23 @@
    const n=w*h
    const coverage=count/n
    if(coverage<.008&&wide/n<.04)return 'auto'
+   // Lettering often occupies one narrow band, even on a broad wrist.
+   if(w>h&&strong>n*.01){
+     const band=Math.ceil(h*.24)
+     let sum=0
+     for(let y=0;y<h;y++){
+       sum+=rows[y]-(y>=band?rows[y-band]:0)
+       if(sum>strong*.8)return 'script'
+     }
+   }
+   if(size<64&&strong>n*.01&&coverage<.16&&solid>0)return 'blackwork'
+   // Combine colour accents with texture. A single warm skin tone should
+   // not be enough to change a monochrome preset.
+   if(rough<n*.1&&wide>n*.08){
+     if(red>n*.1&&blue>n*.01)return 'portrait'
+     if(blue>n*.2&&red>n*.01)return 'animal'
+   }
+   if(green>n*.002&&red>n*.004&&rough>n*.12&&fine>count*.2)return 'botanical'
    if(coverage<.12&&wide/n>.1)return 'tribal'
    if(!count)return 'auto'
    if(bounds&&fine/count>.3&&wide/n>.05){
@@ -306,6 +358,7 @@
    let texture
    if(removeBackground&&size>=32){
      if(bounds)clearMargins(out,gray,w,h,bounds,rgba)
+     if(style==='script')cleanLettering(out,w,h)
      if(size>=160&&(style==='fine'||style==='tribal'))trimDetached(out,w,h)
      if(style==='mandala')texture=filterTexture(out,gray,w,h,r,rgba)
      if(['geometry','botanical','animal','portrait'].includes(style))trimSides(out,gray,w,h,r)
@@ -326,7 +379,8 @@
        minY=Math.min(minY,y);maxY=Math.max(maxY,y)
        if(x>w*.14&&x<w*.86&&y>h*.12&&y<h*.88)outer=false
        if(density)peak=Math.max(peak,density[p])
-       if(local&&local[p]-gray[p]>Math.max(10,local[p]*.14))anchors++
+       if(local&&(local[p]-gray[p]>Math.max(10,local[p]*.14)||
+          (style==='animal'&&rgba&&rgba[4*p+2]-rgba[4*p]>28)))anchors++
        for(let row=p-w;row<=p+w;row+=w){
          for(let k=row-(x>0);k<=row+(x<w-1);k++){
            if(out[k]===1){out[k]=3;queue[end++]=k}
@@ -370,6 +424,18 @@
     const extraNoiseFilter=Math.max(0,smoothness-1)*.009
     if(style==='blackwork'||style==='tribal'){
       const smooth=box(signal,w,h,1)
+      // On tiny crops a wide search reaches across the entire background.
+      // Use the upper quartile to recover compact dark fills, while rejecting
+      // the warm shadow at their edges.
+      if(size<64&&n>=256){
+        const paper=signal.slice().sort()[Math.floor(n*.75)]
+        for(let i=0;i<n;i++){
+          if(rgba[4*i]-rgba[4*i+2]>28)continue
+          if(.8*signal[i]+.2*smooth[i]<paper*(.43+bias*.2-extraNoiseFilter))out[i]=1
+        }
+        clean(out,w,h,Math.max(4,Math.round(size*.22)),true)
+        if(out.includes(1))return out
+      }
       const ref=background(smooth,w,h,Math.max(18,Math.round(size*.18)))
       for(let i=0;i<n;i++){
         const red=rgba[4*i],blue=rgba[4*i+2]

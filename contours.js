@@ -452,7 +452,7 @@
     }
   }
 
-  function combineInk(edges,mask,w,h,style,mag,protectFaint){
+  function combineInk(edges,mask,w,h,style,mag,protectFaint,rgba){
     if(['portrait','animal','botanical'].includes(style)){
       // Retain dark accents even when the model only sees their boundaries.
       // Require nearby pigment for model contours on shaded skin.
@@ -464,6 +464,10 @@
         if(edges[i]<2)continue
         if(protectFaint&&style==='portrait'&&mag[i]>.58&&
            i%w>w*.2&&i%w<w*.8&&i>=r*w&&i<edges.length-r*w)continue
+        // Blue pigment can have almost no luminance contrast against
+        // a shaded fill. Retain the model contour across that region.
+        if(protectFaint&&style==='animal'&&rgba&&
+           rgba[4*i+2]-rgba[4*i]>28)continue
         const x=i%w,left=Math.min(x,r),right=Math.min(w-x-1,r)
         let count=0
         for(let row=i-Math.min(Math.floor(i/w),r)*w;row<=i+r*w&&row<edges.length&&count<5;row+=w){
@@ -552,7 +556,7 @@
       centerStrokes(gray,w,h,edges,direction,steps)
     }
     const separated=!lineArt&&prediction&&options.photoMask
-    if(separated)combineInk(edges,separated.slice(),w,h,options.style,mag,options.protectFaint)
+    if(separated)combineInk(edges,separated.slice(),w,h,options.style,mag,options.protectFaint,options.rgba)
     if(!lineArt&&options.keepHairlines)keepHairlines(gray,w,h,edges,detail,smooth)
     if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt,options.strength)
 

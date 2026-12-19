@@ -223,6 +223,7 @@ function draw(){
  if(map&&!opts.lineArt&&checked('isolate')){
   opts.style=activeStyle()
   opts.protectFaint=checked('clearShadows')
+  opts.rgba=sourcePixels
   const key=opts.style+'-'+opts.detail+'-'+opts.smooth
   if(separation?.key!==key||separation.map!==map){
    separation={key,map,mask:photoInk(gray,sourcePixels,w,h,opts.style,opts.detail,map,opts.smooth)}
@@ -324,7 +325,7 @@ function mount(area,state){
  $('smart').disabled=paper
  const previous=stencilProfiles[activeStyle()]
  subjectBounds=paper?null:focusBounds(gray,w,h)
- suggested=paper?'auto':suggestStyle(gray,w,h,subjectBounds)
+ suggested=paper?'auto':suggestStyle(gray,w,h,subjectBounds,sourcePixels)
  showSuggestion()
  if(!state&&!sample&&!paper)preset($('smart').index)
  else if($('style').value==='smart'){

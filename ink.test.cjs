@@ -12,6 +12,44 @@ const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79,
 const tones = {light: [240, 196, 164], medium: [194, 138, 104], deep: [139, 91, 66]}
 const navy = [10, 17, 31], charcoal = [23, 23, 23]
 
+test('tiny black fills remain separate from warm skin and from each other', () => {
+  const side=40,gray=new Uint8Array(side*side),rgba=new Uint8Array(gray.length*4)
+  for(let i=0;i<gray.length;i++){
+    const x=i%side,y=Math.floor(i/side)
+    const ink=y>12&&y<22&&((x>8&&x<17)||(x>20&&x<28))
+    rgba.set(ink?[33,32,36,255]:[150,96,78,255],4*i)
+    gray[i]=ink?33:110
+  }
+  const mask=window.photoInk(gray,rgba,side,side,'blackwork',50)
+  assert.equal(mask[16*side+12],1)
+  assert.equal(mask[16*side+18],0)
+  assert.equal(mask[16*side+24],1)
+  assert.equal(mask[10],0)
+})
+
+test('lettering keeps accents and removes distant border lines only when enabled', () => {
+  const gray=new Uint8Array(w*h).fill(180),mask=new Uint8Array(w*h)
+  for(let x=30;x<130;x+=8)for(let y=51;y<69;y++)mask[y*w+x]=1
+  mask[46*w+30]=1
+  mask.fill(1,3*w+60,3*w+88)
+  const out=window.cleanPhoto(mask,gray,w,h,'script',true,false)
+  assert.equal(out[46*w+30],1)
+  assert.equal(out[60*w+38],1)
+  assert.equal(out[3*w+70],0)
+  assert.equal(window.cleanPhoto(mask,gray,w,h,'script',false,false)[3*w+70],1)
+})
+
+test('low luminance contrast does not erase a model edge across blue pigment', () => {
+  const f=fixture([36,54,120],false),pred=new Float32Array(w*h)
+  const photoMask=new Uint8Array(w*h)
+  photoMask.fill(1,5*w+8,5*w+19)
+  pred.fill(.95,50*w+40,50*w+110)
+  const opts={...window.stencilProfiles.animal,style:'animal',photoMask,
+    lineArt:false,protectFaint:true,rgba:f.rgba}
+  const mask=window.renderStencil(f.gray,w,h,pred,opts)
+  assert.equal(window.cleanPhoto(mask,f.gray,w,h,'animal',true,true,f.rgba)[50*w+70],1)
+})
+
 test('out-of-focus striped margins are removed without deleting parallel tattoo strokes', () => {
   const W=288,H=192
   for(const flip of [false,true]){
@@ -135,7 +173,7 @@ function fixture(skin, shaded = true) {
     assert.ok(result.every(p => p === 0 || p === 1), 'expected binary mask')
     return result
   }
-  return {rect, render, gray}
+  return {rect, render, gray, rgba}
 }
 
 function coverage(mask, x, y, width, height) {
