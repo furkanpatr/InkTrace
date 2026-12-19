@@ -143,7 +143,8 @@ function draw(){
  if(!gray||busy)return
  const [detail,weight,smooth]=sliders.map(s=>+s.value)
  const mask=renderStencil(gray,w,h,checked('ai')?prediction:null,{
-  detail,weight,smooth,lineArt:checked('lineArt'),black:$('style').selectedIndex===2,bridge:checked('bridge'),shadow:checked('shadow')
+  detail,weight,smooth,lineArt:checked('lineArt'),black:$('style').selectedIndex===2,
+  bridge:checked('bridge'),curves:checked('curves'),shadow:checked('shadow')
  })
  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
  const pixels=new Uint32Array(image.data.buffer)
@@ -155,6 +156,7 @@ function engine(){
  stopInference()
  clearTimeout(timer)
  $('ai').disabled=checked('lineArt')
+ $('curveSetting').hidden=!checked('lineArt')
  $('hd').disabled=checked('lineArt')||!checked('ai')
  busy=!checked('lineArt')&&checked('ai')&&!prediction
  for(const id of ['printBtn','save','svg'])$(id).disabled=busy
@@ -171,6 +173,7 @@ $('ai').onchange=()=>{if(gray)engine()}
 $('lineArt').onchange=()=>{if(gray)engine()}
 $('hd').onchange=()=>{prediction=null;if(gray)engine()}
 function update(){
+ $('curves').disabled=!checked('bridge')
  sliders.forEach((s,i)=>s.previousElementSibling.querySelector('output').value=s.value+(i===1?' px':''))
  clearTimeout(timer);timer=setTimeout(draw,85)
 }
@@ -180,7 +183,7 @@ function preset(i){
  update()
 }
 $('style').onchange=e=>preset(e.target.selectedIndex)
-for(const s of [...sliders,$('bridge'),$('shadow')])s.oninput=update
+for(const s of [...sliders,$('bridge'),$('curves'),$('shadow')])s.oninput=update
 $('flip').onchange=()=>{
  frame.dataset.mirror=checked('flip')?'1':'0'
  show(mode)
@@ -216,7 +219,7 @@ function crop(x,y,width,height){
 function reset(){
  if(!original)return
  for(const id of ['hd','flip','purple','shadow','transparent'])$(id).checked=false
- $('ai').checked=$('bridge').checked=true
+ $('ai').checked=$('bridge').checked=$('curves').checked=true
  $('brush').value=6;$('brush').oninput()
  chooseColor('#000000')
  $('flip').onchange();$('purple').onchange()

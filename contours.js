@@ -105,6 +105,175 @@
     }
   }
 
+  // Ignore diagonal shortcuts at staircase corners when following a one-pixel line.
+  function traceTip(i,m,w){
+    let p=i,prev=-1,count=0
+    const startX=i%w,startY=Math.floor(i/w)
+    for(;count<5;count++){
+      let next=-1
+      if(p<w||p>=m.length-w||p%w===0||p%w===w-1)break
+      for(let dy=-w;dy<=w;dy+=w)for(let dx=-1;dx<=1;dx++){
+        const k=p+dy+dx
+        if(k===p||k===prev||m[k]<2)continue
+        if(dx&&dy&&(m[p+dx]>=2||m[p+dy]>=2))continue
+        next=next===-1?k:-2
+      }
+      if(next<0)break
+      prev=p;p=next
+    }
+    if(!count)return null
+    const dx=startX-p%w,dy=startY-Math.floor(p/w),len=Math.hypot(dx,dy)
+    if(!len)return null
+    return {i,x:startX,y:startY,u:dx/len,v:dy/len,count}
+  }
+
+  // For longer gaps, require a short existing path around the opposite
+  // side of the shape. Estimate its centre to bend away from the interior.
+  function arcCenter(a,b,m,w,offsets,length){
+    const seen=new Set([a.i]),q=[a.i]
+    let sx=0,sy=0
+    const limit=Math.min(112,Math.ceil(length*10+25))
+    for(let n=0;n<q.length;n++){
+      if(q.length>limit)return null
+      const i=q[n]
+      sx+=i%w;sy+=Math.floor(i/w)
+      for(const d of offsets){
+        const j=i+d
+        if(m[j]>=2&&!seen.has(j)&&Math.abs(j%w-i%w)<=1){
+          seen.add(j)
+          q.push(j)
+        }
+      }
+    }
+    if(!seen.has(b.i)||q.length<length*2.5)return null
+    const x=(a.x+b.x)/2-sx/q.length,y=(a.y+b.y)/2-sy/q.length
+    const side=(x*(a.y-b.y)+y*(b.x-a.x))/length
+    if(Math.abs(side)<length*.21)return null
+    return Math.sign(side)
+  }
+
+  function completeCurves(m,w,h,offsets,loopsOnly=false){
+    const tips=new Map()
+    for(let i=w;i<m.length-w;i++){
+      if(m[i]<2)continue
+      const a=traceTip(i,m,w)
+      if(a)tips.set(i,a)
+      if(tips.size>3000)return
+    }
+    const choices=new Map()
+    function offer(a,b,score,path){
+      if(!choices.has(a)||choices.get(a).score<score)choices.set(a,{b,score,path})
+    }
+    for(const a of tips.values()){
+      for(let y=a.y;y<=Math.min(h-2,a.y+13);y++){
+        for(let x=Math.max(1,a.x-13);x<=Math.min(w-2,a.x+13);x++){
+          const j=y*w+x
+          if(j<=a.i||m[j]<2)continue
+          const b=tips.get(j)
+          if(!b)continue
+          const dx=x-a.x,dy=y-a.y,L=Math.hypot(dx,dy)
+          if(L<2||L>13)continue
+          const f=(dx*a.u+dy*a.v)/L,g=-(dx*b.u+dy*b.v)/L
+          const side=L>=4?arcCenter(a,b,m,w,offsets,L):null
+          if(side){
+            if(Math.max(a.count,b.count)<3)continue
+            const compact = Math.abs(a.u*b.u+a.v*b.v)>.76
+            if(f<-.55||g<-.55||f+g<(compact?-.12:.1))continue
+          }else{
+            if(loopsOnly||Math.max(a.count,b.count)<3)continue
+            if(L>6.5||f<-.06||g<-.06||f+g<.86)continue
+            if(L>4.5&&(f+g<1.18||Math.min(a.count,b.count)<3))continue
+            if(L>5.6&&f+g<1.65)continue
+          }
+          const bow=side?side*(L>8 ? .42 : .23):(a.v*dx-a.u*dy+b.v*dx-b.u*dy)*.13/L
+          const path=[]
+          let clear=true
+          for(let s=1;s<Math.ceil(L*3);s++){
+            const t=s/Math.ceil(L*3),curve=bow*4*t*(1-t)
+            const px=Math.round(a.x+dx*t-dy*curve),py=Math.round(a.y+dy*t+dx*curve)
+            const k=py*w+px
+            if(px<1||px>=w-1||py<1||py>=h-1){clear=false;break}
+            if(k===a.i||k===j||k===path[path.length-1])continue
+            if(m[k]>=2){clear=false;break}
+            for(const d of offsets){
+              const p=k+d
+              if(m[p]<2||p===a.i||p===j)continue
+              if(Math.abs(p%w-a.x)<=1&&Math.abs(Math.floor(p/w)-a.y)<=1)continue
+              if(Math.abs(p%w-x)<=1&&Math.abs(Math.floor(p/w)-y)<=1)continue
+              clear=false;break
+            }
+            if(!clear)break
+            // Prefer an eight-connected diagonal over an extra corner pixel.
+            const last=path.length>1?path[path.length-2]:a.i
+            if(path.length&&Math.abs(last%w-px)<=1&&Math.abs(Math.floor(last/w)-py)<=1)path.pop()
+            path.push(k)
+          }
+          if(!clear||!path.length)continue
+          const score=f+g-L*.16+(side ? .8 : 0)
+          offer(a,b,score,path);offer(b,a,score,path)
+        }
+      }
+    }
+    // Only mutual best matches may draw, never crossing another repair.
+    const added=new Set()
+    for(const [a,{b,path}] of choices){
+      if(a.i>b.i||choices.get(b)?.b!==a)continue
+      if(path.some(k=>added.has(k)||offsets.some(d=>added.has(k+d))))continue
+      for(const k of path){m[k]=2;added.add(k)}
+    }
+    if(!loopsOnly)finishJoins(m,w,h,offsets)
+    if(!loopsOnly&&added.size)completeCurves(m,w,h,offsets,true)
+  }
+  // Complete interrupted joins only when the continuation meets a nearby
+  // stroke head-on. Sideways jumps between parallel veins are excluded.
+  function finishJoins(m,w,h,offsets) {
+    const pending=[]
+    for(let i=w;i<m.length-w;i++){
+      if(m[i]<2)continue
+      const a=traceTip(i,m,w)
+      if(!a||a.count<3)continue
+      let best=null
+      for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+        const j=i+dy*w+dx
+        if(m[j]<2||a.x+dx<1||a.x+dx>=w-1||a.y+dy<1||a.y+dy>=h-1)continue
+        const len=Math.hypot(dx,dy),forward=(a.u*dx+a.v*dy)/len
+        if(len<2||len>5.1||forward<.94)continue
+        const target=traceTip(j,m,w)
+        if(target){
+          if((target.u*dx+target.v*dy)/len>.5)continue
+        }else{
+          // Reject an opposing line beyond the target, e.g. a deliberate crossing gap.
+          const across=j+dy*w+dx
+          if(m[across]>=2||offsets.some(d=>m[across+d]>=2&&
+            Math.max(Math.abs((across+d)%w-j%w),Math.abs(Math.floor((across+d)/w)-Math.floor(j/w)))>1))continue
+          const nearby=offsets.filter(d=>m[j+d]>=2)
+          if(nearby.length<2||nearby.length>3)continue
+          if(nearby.some(d=>((j+d)%w-j%w)*dx+(Math.floor((j+d)/w)-Math.floor(j/w))*dy < -.64*len))continue
+        }
+        const steps=Math.max(Math.abs(dx),Math.abs(dy))
+        const path=[]
+        for(let t=1;t<steps;t++){
+          const k=i+Math.round(dx*t/steps)+w*Math.round(dy*t/steps)
+          if(m[k]>=2||offsets.some(d=>{
+            const p=k+d
+            return m[p]>=2&&p!==i&&p!==j&&
+              (Math.abs(p%w-j%w)>1||Math.abs(Math.floor(p/w)-Math.floor(j/w))>1)
+          }))break
+          path.push(k)
+        }
+        if(path.length!==steps-1)continue
+        const score=forward-.06*len+(target ? .1 : 0)
+        if(!best||score>best.score)best={score,path}
+      }
+      if(best)pending.push(best)
+    }
+    const added=new Set()
+    for(const {path} of pending.sort((a,b)=>b.score-a.score)){
+      if(path.some(k=>added.has(k)||offsets.some(d=>added.has(k+d))))continue
+      for(const k of path){m[k]=2;added.add(k)}
+    }
+  }
+
   function bridgeGaps(edges,w,h,offsets,mag,low,lineArt) {
     // Estimate the tangent over a few pixels, not just the last staircase step.
     function tangent(i) {
@@ -212,6 +381,7 @@
     }
     if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt)
 
+    if(lineArt&&bridge&&options.curves!==false)completeCurves(edges,w,h,offsets)
     const out = new Uint8Array(n)
     const start = -Math.floor(weight/2), stop = start+Number(weight)
     const tone = lineArt || prediction ? gray : work.blur

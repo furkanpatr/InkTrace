@@ -102,3 +102,22 @@ test('linking does not cross a third stroke',()=>{
   const m=render('classic',parts)
   assert.equal(m[index(23,14)]+m[index(25,14)],0)
 })
+
+test('curve repair closes an interrupted outline without moving fine ink',()=>{
+  const gray=new Uint8Array(width*height).fill(255)
+  for(let y=10;y<=25;y++)for(let x=18;x<=32;x++){
+    if(y===25||x===18||x===32||(y===10&&(x<=21||x>=29)))gray[index(x,y)]=0
+  }
+  const opt={detail:60,weight:1,smooth:2,lineArt:true,bridge:true}
+  const base=renderStencil(gray,width,height,null,{...opt,curves:false})
+  const fixed=renderStencil(gray,width,height,null,{...opt,curves:true})
+  assert(fixed.every((v,i)=>v>=base[i]))
+  assert(fixed.reduce((s,v)=>s+v,0)>base.reduce((s,v)=>s+v,0))
+  assert(fixed.some((v,i)=>v&&i%width===25&&Math.floor(i/width)<10))
+  assert.deepEqual(renderStencil(gray,width,height,null,{...opt,bridge:false}),base)
+})
+
+test('curve completion leaves two separated straight lines open',()=>{
+  const m=render('classic',[[5,21,14],[30,49,14]])
+  assert.equal(connected(m,index(12,14),index(38,14)),false)
+})
