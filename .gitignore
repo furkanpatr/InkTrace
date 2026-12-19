@@ -26,3 +26,5 @@
 !/contours.test.cjs
 !/style-cases.cjs
 !/style-cases.test.cjs
+!/photo-ink.js
+!/ink.test.cjs

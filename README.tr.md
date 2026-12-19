@@ -16,6 +16,12 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
+## Fotoğrafta mürekkep ayrımı
+
+Dövmenin çevresinde az miktarda boş cilt kalacak şekilde kırp. TEED açıkken dövme tarzını seç. **Mürekkebi ciltten ayır** on dövme profilinde otomatik açılır. Standart ve Kalın kontur ayarlarında kapalı başlar. Önceki işlemle karşılaştırmak için kutuyu kapat. Beyaz zeminli çizimlerde **İnce çizgileri koru** fotoğraf ayrımını devre dışı bırakır.
+
+Filtre çizginin iki tarafındaki parlaklık ve renk farklarını ölçer. Blackwork ve tribal için dolgu alanlarını, yazıda koyu kalem izlerini, dotwork için çevresinden daha koyu noktaları arar. 1 px ayarı tespit edilen mürekkep genişliğini korur. Kalınlık arttıkça bu alan genişler. Saç, koyu arka plan, renkli mürekkep ve parlama olan bölgeleri baskıdan önce kontrol et. Doku mürekkep gibi görünebilir, soluk ayrıntılar kaybolabilir.
+
 ## Tarz ve onarım
 
 **Dövme tarzı** listesinden bir başlangıç ayarı seç. İnce çizgi, portre, botanik ve hayvan profilleri soluk çizgilere daha duyarlıdır. Geometrik profil düz hatlara öncelik verir. Blackwork ve tribal beyaz kanalları korumak için daha az bağlantı yapar. Mandala, yazı ve dotwork tek noktaları korur. **Noktaları koru** seçeneği ince çizgi modunda görünür. Dotwork profilinde otomatik bağlantı kapalıdır.

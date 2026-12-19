@@ -16,6 +16,12 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
 
+## Ink separation for photographs
+
+Crop to the tattoo with a small margin of bare skin, keep TEED enabled and choose a tattoo style. **Separate ink from skin** starts on for the ten tattoo profiles. It starts off for Standard and Bold outline. Toggle it to compare with the original edge extraction. For scans and white backgrounds use **Keep fine ink**, which bypasses photo separation.
+
+The filter compares brightness and color with nearby pixels on opposite sides of each stroke. It estimates solid fills for blackwork and tribal, follows dark strokes for lettering and looks for local dark spots in dotwork. A width of 1 px keeps extracted pigment at its detected width. Increasing it expands the mask. Inspect highlights, dark backgrounds, hair and colored ink before printing. This is a local estimate and can mistake texture for pigment or miss faint details.
+
 ## Style and repair
 
 Choose a **Tattoo style** as a starting point. Fine line, portrait, botanical and animal presets pick up fainter strokes. Geometric prioritizes straight edges. Blackwork and tribal limit linking to preserve negative space. Mandala, lettering and dotwork keep isolated dots. **Keep dots** is available in fine ink mode. Dotwork starts with automatic linking off.

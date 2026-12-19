@@ -401,6 +401,67 @@
     return pairs
   }
 
+  // Thin only confident stroke interiors, keeping endpoints and connectivity.
+  // Two passes remove opposite sides of a stroke in turn (Zhang-Suen).
+  function thin(m,w,h){
+    const pending=new Int32Array(m.length)
+    for(let round=0;round<10;round++){
+      let changed=false
+      for(let pass=0;pass<2;pass++){
+        let n=0
+        for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+          const i=y*w+x
+          if(!m[i])continue
+          const a=m[i-w],b=m[i-w+1],c=m[i+1],d=m[i+w+1]
+          const e=m[i+w],f=m[i+w-1],g=m[i-1],k=m[i-w-1]
+          const count=a+b+c+d+e+f+g+k
+          if(count<2||count>6)continue
+          if(pass?(a*c*g||a*e*g):(a*c*e||c*e*g))continue
+          if((a<b)+(b<c)+(c<d)+(d<e)+(e<f)+(f<g)+(g<k)+(k<a)===1)pending[n++]=i
+        }
+        for(let j=0;j<n;j++)m[pending[j]]=0
+        if(n)changed=true
+      }
+      if(!changed)break
+    }
+  }
+
+  function combineInk(edges,mask,w,h,style,mag){
+    const solid=style==='blackwork'||style==='tribal'
+    const strokes=style==='fine'||style==='script'||style==='geometry'||style==='mandala'
+    if(style==='geometry')thin(mask,w,h)
+    if(solid||strokes||style==='dotwork'){
+      for(let i=0;i<edges.length;i++){
+        const support=edges[i]>=2 && mag[i]>.92
+        let nearby=false
+        if(support&&!mask[i]&&(style==='dotwork'||style==='mandala')){
+          for(let dy=-3;dy<=3&&!nearby;dy++)for(let dx=-3;dx<=3;dx++){
+            if(i%w+dx>=0&&i%w+dx<w&&mask[i+dy*w+dx]){nearby=true;break}
+          }
+        }
+        edges[i]=mask[i]||nearby?2:0
+      }
+      return
+    }
+    // For shaded drawings, use TEED for structure and local contrast
+    // for secondary strokes. Avoid repeating the existing contour.
+    const hint=mask.slice()
+    thin(mask,w,h)
+    for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+      const i=y*w+x
+      if(edges[i]>=2&&!hint[i]){
+        let near=false
+        for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){
+          if(hint[i+dy*w+dx]){near=true;break}
+        }
+        if(!near&&mag[i]<.64&&style!=='portrait')edges[i]=0
+      }
+      if(!mask[i]||mag[i]<.58||edges[i]>=2)continue
+      if(edges[i-1]===2||edges[i+1]===2||edges[i-w]===2||edges[i+w]===2)continue
+      edges[i]=3
+    }
+  }
+
   window.renderStencil = function(gray, w, h, prediction, options) {
     const {detail, weight, smooth, black, bridge, shadow} = options
     const n = w*h, work = workspace(n)
@@ -444,6 +505,8 @@
       }
       centerStrokes(gray,w,h,edges,direction,steps)
     }
+    const separated=!lineArt&&prediction&&options.photoMask
+    if(separated)combineInk(edges,separated.slice(),w,h,options.style,mag)
     if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt,options.strength)
 
     if(lineArt&&bridge&&options.curves!==false&&options.strength!=='light')completeCurves(edges,w,h,offsets)
@@ -451,7 +514,7 @@
     const start = -Math.floor(weight/2), stop = start+Number(weight)
     const tone = lineArt || prediction ? gray : work.blur
     for (let i = 0; i < n; i++) {
-      if (edges[i] < 2 && !(black && tone[i] < 85)) continue
+      if (edges[i] < 2 && !(black && !separated && tone[i] < 85)) continue
       if (weight === 1) { out[i] = 1; continue }
       const x = i%w, y = Math.floor(i/w)
       for (let v = Math.max(start,-y); v < Math.min(stop,h-y); v++) {

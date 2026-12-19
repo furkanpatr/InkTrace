@@ -8,7 +8,7 @@ const base=document.createElement('canvas')
 const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
-let region, beforeCrop
+let region, beforeCrop, sourcePixels, separation
 const past=[], future=[]
 const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onRepair:repairArea,onChange(newEdit){
  if(newEdit)future.length=0
@@ -207,6 +207,14 @@ function draw(){
  clearTimeout(timer);timer=null
  if(!gray||busy)return
  const opts=settings(),map=checked('ai')?prediction:null
+ if(map&&!opts.lineArt&&checked('isolate')){
+  opts.style=$('style').value
+  const key=opts.style+'-'+opts.detail+'-'+opts.smooth
+  if(separation?.key!==key||separation.map!==map){
+   separation={key,map,mask:photoInk(gray,sourcePixels,w,h,opts.style,opts.detail,map,opts.smooth)}
+  }
+  opts.photoMask=separation.mask
+ }
  const mask=renderStencil(gray,w,h,map,opts)
  autoAdded=null
  if(checked('preview')&&opts.bridge){
@@ -223,6 +231,7 @@ function engine(){
  stopInference()
  clearTimeout(timer)
  $('ai').disabled=checked('lineArt')
+ $('skinSetting').hidden=checked('lineArt')||!checked('ai')
  $('curveSetting').hidden=!checked('lineArt')
  $('dotSetting').hidden=!checked('lineArt')
  $('hd').disabled=checked('lineArt')||!checked('ai')
@@ -240,7 +249,7 @@ function engine(){
 }
 $('ai').onchange=()=>{if(gray)engine()}
 $('lineArt').onchange=()=>{if(gray)engine()}
-$('hd').onchange=()=>{prediction=null;if(gray)engine()}
+$('hd').onchange=()=>{prediction=null;separation=null;if(gray)engine()}
 function update(){
  $('curves').disabled=$('strength').value==='light'
  sliders.forEach((s,i)=>s.previousElementSibling.querySelector('output').value=s.value+(i===1?' px':''))
@@ -248,6 +257,7 @@ function update(){
 }
 function preset(i){
  $('style').selectedIndex=i
+ $('isolate').checked=i>=2
  const p=stencilProfiles[$('style').value]
  sliders.forEach(s=>s.value=p[s.id])
  for(const id of ['bridge','curves','preserveDots','shadow'])$(id).checked=p[id]
@@ -264,7 +274,7 @@ $('style').onchange=e=>{
   if(white>gray.length*.55){$('lineArt').checked=true;engine()}
  }
 }
-for(const s of [...sliders,$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots')])s.oninput=update
+for(const s of [...sliders,$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots'),$('isolate')])s.oninput=update
 for(const s of [$('detect'),$('preview')])s.onchange=()=>{
  if(s.checked)activate('compare',2)
  draw()
@@ -285,6 +295,8 @@ function mount(area,state){
  const ctx=photo.getContext('2d')
  ctx.drawImage(original,area.x,area.y,w,h,0,0,w,h)
  const data=ctx.getImageData(0,0,w,h).data
+ sourcePixels=data
+ separation=null
  gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2])
  $('lineArt').checked=state?.lineArt??isLineArt(gray,w,h)

@@ -86,6 +86,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <label for="weight"><span data-en="Line width">Çizgi kalınlığı</span> <output></output></label><input id="weight" type="range" min="1" max="6" value="1">
 <label for="smooth"><span data-en="Smoothing">Pürüz azaltma</span> <output></output></label><input id="smooth" type="range" max="5" value="2">
 <div class="checks">
+<label id="skinSetting"><input type="checkbox" id="isolate"> <span data-en="Separate ink from skin">Mürekkebi ciltten ayır</span></label>
 <label><input type="checkbox" id="lineArt"> <span data-en="Keep fine ink">İnce çizgileri koru</span></label>
 <label id="dotSetting"><input type="checkbox" id="preserveDots"> <span data-en="Keep dots">Noktaları koru</span></label>
 <label><input type="checkbox" id="shadow"> <span data-en="Dot shading">Noktalı gölge</span></label>
@@ -106,4 +107,4 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <label><input type="checkbox" id="transparent"> <span data-en="Transparent PNG">Şeffaf PNG</span></label>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js?v=5"></script><script src="editor.js?v=5"></script><script src="export.js?v=2"></script><script src="studio.js?v=6"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=1"></script><script src="contours.js?v=7"></script><script src="editor.js?v=5"></script><script src="export.js?v=2"></script><script src="studio.js?v=7"></script></body></html>
