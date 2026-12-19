@@ -49,13 +49,30 @@ function translate(){
  showSuggestion();info();status();layout();if(gray&&!busy)inspect()
 }
 $('lang').onchange=translate
+function printWidths(){
+ if(!checked('multiPrint'))return [+$('cm').value]
+ return $('widths').value.trim().split(/\s*[-–;]\s*|\s+/).map(part=>
+  /^\d{1,3}([.,]\d)?$/.test(part)?Number(part.replace(',','.')):NaN)
+}
 function info(){
  if(!w)return
  $('example').hidden=sample
  $('meta').textContent=(sample?tr('Örnek','Sample')+' · Chelsea':tr('Fotoğraf','Photo'))+' · '+w+' × '+h+' px'
- const width=+$('cm').value,height=width*h/w
+ const multi=checked('multiPrint'), widths=printWidths()
+ $('cm').parentElement.hidden=$('cm').disabled=multi
+ $('multiFields').hidden=$('widths').disabled=!multi
+ if(multi){
+  const pages=InkExport.plan(widths,w,h)
+  const error=widths.some(n=>!(n>=1&&n<=180))?
+   tr('1–180 cm arası enler gir (8-9-10).','Enter widths from 1 to 180 cm (8-9-10).'):
+   !pages?tr('En fazla 100 kopya ve 100 A4.','Maximum 100 copies and 100 A4 sheets.'):''
+  $('widths').setCustomValidity(error)
+  $('size').textContent=error||widths.length+tr(' adet',' print'+(widths.length===1?'':'s'))+' · '+pages.length+' × A4'
+  return
+ }
+ const width=widths[0],height=width*h/w
  $('size').textContent=$('cm').validity.valid?
- height.toFixed(1)+' cm '+tr('boy','high')+' · '+Math.ceil(width/18)*Math.ceil(height/27)+' × A4 · '+Math.round(w*2.54/width)+' ppi':''
+ height.toFixed(1)+' cm '+tr('boy','high')+' · '+Math.ceil(width/18)*Math.ceil(height/27-1e-10)+' × A4 · '+Math.round(w*2.54/width)+' ppi':''
 }
 function layout(){
  if(!w)return
@@ -334,7 +351,7 @@ $('flip').onchange=()=>{
  show(mode)
 }
 $('purple').onchange=()=>ink.classList.toggle('purple',checked('purple'))
-$('cm').oninput=info
+$('cm').oninput=$('widths').oninput=$('multiPrint').onchange=info
 function mount(area,state){
  stopInference()
  traceMask=null;traceDirty=true
@@ -394,6 +411,8 @@ function reset(){
  $('ai').checked=$('bridge').checked=$('curves').checked=true
  $('brush').value=6;$('brush').oninput()
  reference.value=reference.defaultValue
+ $('multiPrint').checked=false
+ $('widths').value=$('widths').defaultValue
  chooseColor('#000000')
  $('flip').onchange();$('purple').onchange()
  past.length=future.length=0
@@ -447,9 +466,15 @@ function outputCanvas(transparent=false){
 }
 $('save').onclick=()=>InkExport.png(outputCanvas(checked('transparent')),checked('transparent'))
 $('svg').onclick=()=>InkExport.svg(outputCanvas(true))
-$('printBtn').onclick=()=>{
- if(!$('cm').validity.valid)$('printSettings').open=true
- if($('cm').reportValidity())InkExport.print(outputCanvas(),+$('cm').value,$('lang').value)
+$('printBtn').onclick=async()=>{
+ info()
+ const input=$(checked('multiPrint')?'widths':'cm')
+ if(!input.validity.valid)$('printSettings').open=true
+ if(!input.reportValidity())return
+ $('printBtn').disabled=true
+ try{await InkExport.print(outputCanvas(),printWidths(),$('lang').value)}
+ catch{status(tr('Baskı hazırlanamadı.','Could not prepare print.'))}
+ finally{$('printBtn').disabled=busy}
 }
 window.addEventListener('afterprint',()=>$('printPages')?.replaceChildren())
 translate()

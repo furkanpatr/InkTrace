@@ -8,7 +8,7 @@
 html{scrollbar-gutter:stable}
 body{margin:0;background:#121315;color:#f7f7f6;font:14px/1.4 'Segoe UI',sans-serif}
 button,select,input{font:inherit;accent-color:var(--accent);min-width:0}
-button,select,#cm{color:inherit;background:#28292c;border:1px solid #404145;border-radius:9px;padding:9px 12px;font-weight:600}
+button,select,#cm,#widths{color:inherit;background:#28292c;border:1px solid #404145;border-radius:9px;padding:9px 12px;font-weight:600}
 button,select,summary,input[type=checkbox],input[type=range]{cursor:pointer}
 button:hover:not(:disabled),summary:hover{background-color:#38393c}
 button:disabled{opacity:.42;cursor:default}
@@ -87,6 +87,7 @@ details[open] summary:after{transform:rotate(225deg);margin-top:7px}
 details[open]{padding-bottom:12px}
 details .checks{margin:0}
 #cm{width:85px}
+#widths{display:block;width:100%;margin:6px 0}
 #size{margin:6px 0}
 .actions{padding-top:14px;gap:6px}
 .actions button{flex:1;padding:11px 2px;font-size:13px}
@@ -199,9 +200,15 @@ footer button{font-size:13px;padding:7px 10px}
 </details>
 <details id="printSettings"><summary><span data-en="Print & transparency">Baskı ve şeffaflık</span></summary>
 <label class="row"><span data-en="Print width (cm)">Baskı eni (cm)</span><input id="cm" type="number" min="1" max="180" step="0.1" required value="12"></label>
-<div id="size"></div>
+<label><input type="checkbox" id="multiPrint"><span data-en="Multiple copies or sizes">Çoklu baskı</span></label>
+<div id="multiFields" hidden>
+<label for="widths" data-en="Print widths (cm)">Baskı enleri (cm)</label>
+<input id="widths" value="8-9-10-11-12" maxlength="700" required aria-describedby="widthHint size">
+<small id="widthHint" data-en="Separate widths with dashes. Repeat a width for extra copies (8-8-10).">Ölçüleri tireyle ayır. Aynı boydan iki adet için ölçüyü tekrarla (8-8-10).</small>
+</div>
+<div id="size" aria-live="polite"></div>
 <label><input type="checkbox" id="transparent"> <span data-en="Transparent PNG">Şeffaf PNG</span></label>
 </details>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=2"></script><script src="studio.js?v=14"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=3"></script><script src="studio.js?v=15"></script></body></html>

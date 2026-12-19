@@ -80,14 +80,52 @@
     download(new Blob(parts, {type: 'image/svg+xml'}), 'inktrace-stencil.svg')
   }
 
-  function print(canvas, widthCm, lang = 'tr') {
-    const width = Number(widthCm)
-    const scale = width / canvas.width
-    const height = canvas.height * scale
-    const cols = Math.ceil(width / 18)
-    const rows = Math.ceil(height / 27 - 1e-10)
+  // All copies share an aspect ratio. Place taller copies first so later
+  // additions to a row can never increase its height. Units are centimetres.
+  function plan(widths, w, h) {
+    const pages = [], gap = 0.6
+    if (!widths.length || widths.length > 100 || !(w > 0 && h > 0)) return null
+    for (const width of [...widths].sort((a,b) => b-a)) {
+      if (!(width >= 1 && width <= 180)) return null
+      const height = width * h / w
+      const cols = Math.ceil(width / 18), rows = Math.ceil(height / 27 - 1e-10)
+      const copy = {width, height, cols, rows}
+      if (cols * rows > 1) {
+        if (pages.length + cols * rows > 100) return null
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            pages.push({tiles:[{...copy,row,col,left:0,top:0}], shelves:[], next:Infinity})
+          }
+        }
+        continue
+      }
+      let page, shelf
+      for (const p of pages) {
+        shelf = p.shelves.find(s => s.next + width <= 18 + 1e-10)
+        if (shelf) { page = p; break }
+      }
+      if (!shelf) {
+        page = pages.find(p => p.next + height <= 27 + 1e-10)
+        if (!page) {
+          if (pages.length === 100) return null
+          page = {tiles:[], shelves:[], next:0}
+          pages.push(page)
+        }
+        shelf = {top:page.next,next:0}
+        page.shelves.push(shelf)
+        page.next += height + gap
+      }
+      page.tiles.push({...copy,row:0,col:0,left:shelf.next,top:shelf.top})
+      shelf.next += width + gap
+    }
+    return pages
+  }
+
+  async function print(canvas, widths, lang = 'tr') {
+    widths = Array.isArray(widths) ? widths : [Number(widths)]
+    const pages = plan(widths, canvas.width, canvas.height)
     const en = lang.startsWith('en')
-    if (!(width > 0 && height > 0 && rows * cols <= 100)) {
+    if (!pages) {
       window.alert(en ? 'Choose a positive size fitting up to 100 A4 pages.' :
         'En fazla 100 A4 sayfasına sığan pozitif bir ölçü girin.')
       return
@@ -109,11 +147,11 @@
             width:auto!important;height:auto!important;overflow:visible!important;background:white!important}
           body > :not(#printPages) {display:none!important}
           #printPages {display:block!important}
-          #printPages .printPage {position:relative;display:block;width:19cm;height:27.95cm;
+          #printPages .printPage {position:relative;display:block;width:19cm;height:27.8cm;
             margin:0 auto;break-inside:avoid;break-after:page}
           #printPages .printPage:last-child {break-after:auto}
           #printPages .printTile {position:absolute;left:5mm;top:4mm;overflow:hidden}
-          #printPages canvas {display:block;position:absolute;max-width:none;max-height:none}
+          #printPages canvas, #printPages img {display:block;position:absolute;max-width:none;max-height:none}
           #printPages svg {position:absolute;left:0;top:0;width:19cm;height:27.8cm}
           #printPages small {position:absolute;bottom:0;left:0;width:100%;text-align:center;
             font:7pt/1 sans-serif;color:black}
@@ -121,10 +159,17 @@
       document.head.append(style)
     }
     container.replaceChildren()
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const page = document.createElement('section')
-        page.className = 'printPage'
+    // Share one decoded bitmap across copies, including clipped oversized tiles.
+    const shared = widths.length > 1 ? canvas.toDataURL() : null
+    for (const [index, {tiles}] of pages.entries()) {
+      const page = document.createElement('section')
+      page.className = 'printPage'
+      const marks = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      marks.setAttribute('viewBox', '0 0 190 278')
+      const label = document.createElement('small')
+      label.textContent = `InkTrace · ${index+1}/${pages.length} · 100%`
+      for (const {width,height,row,col,rows,cols,left,top} of tiles) {
+        const scale = width / canvas.width
         const x = col * 18, y = row * 27
         const tw = Math.min(18, width - x), th = Math.min(27, height - y)
         // Copy whole source pixels. Clip fractional edges in CSS to keep
@@ -134,32 +179,52 @@
         tile.className = 'printTile'
         tile.style.width = tw + 'cm'
         tile.style.height = th + 'cm'
-        const out = document.createElement('canvas')
-        out.width = Math.min(canvas.width, Math.ceil((x + tw) / scale)) - sx
-        out.height = Math.min(canvas.height, Math.ceil((y + th) / scale)) - sy
-        out.style.width = out.width * scale + 'cm'
-        out.style.height = out.height * scale + 'cm'
-        out.style.left = (sx * scale - x) + 'cm'
-        out.style.top = (sy * scale - y) + 'cm'
-        out.getContext('2d').drawImage(canvas, sx, sy, out.width, out.height, 0, 0, out.width, out.height)
-        tile.append(out)
-        const marks = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-        marks.setAttribute('viewBox', '0 0 190 278')
+        tile.style.left = (0.5 + left) + 'cm'
+        tile.style.top = (0.4 + top) + 'cm'
+        if (shared) {
+          const img = new Image()
+          img.src = shared
+          img.style.cssText = `width:${width}cm;height:${height}cm;left:${-x}cm;top:${-y}cm`
+          tile.append(img)
+        } else {
+          const out = document.createElement('canvas')
+          out.width = Math.min(canvas.width, Math.ceil((x + tw) / scale)) - sx
+          out.height = Math.min(canvas.height, Math.ceil((y + th) / scale)) - sy
+          out.style.width = out.width * scale + 'cm'
+          out.style.height = out.height * scale + 'cm'
+          out.style.left = (sx * scale - x) + 'cm'
+          out.style.top = (sy * scale - y) + 'cm'
+          out.getContext('2d').drawImage(canvas, sx, sy, out.width, out.height, 0, 0, out.width, out.height)
+          tile.append(out)
+        }
+        page.append(tile)
         const lines = document.createElementNS(marks.namespaceURI, 'path')
+        lines.setAttribute('transform', `translate(${left*10} ${top*10})`)
         const right = 5 + 10 * tw, bottom = 4 + 10 * th
         lines.setAttribute('d', `M1 4h3M5 0v3M${right + 1} 4h3M${right} 0v3
           M1 ${bottom}h3M5 ${bottom + 1}v3M${right + 1} ${bottom}h3M${right} ${bottom + 1}v3`)
         lines.setAttribute('stroke', 'black')
         lines.setAttribute('stroke-width', '0.2')
         marks.append(lines)
-        const label = document.createElement('small')
-        label.textContent = `InkTrace · ${en ? 'Row' : 'Satır'} ${row + 1}/${rows} · ${en ? 'Column' : 'Sütun'} ${col + 1}/${cols} · ${width} × ${height.toFixed(2)} cm · 100%`
-        page.append(tile, marks, label)
-        container.append(page)
+        if (tiles.length === 1) {
+          label.textContent += ` · ${width} × ${height.toFixed(2)} cm`
+          if (rows * cols > 1) label.textContent += ` · ${en ? 'Row' : 'Satır'} ${row+1}/${rows} · ${en ? 'Column' : 'Sütun'} ${col+1}/${cols}`
+        } else {
+          const caption = document.createElementNS(marks.namespaceURI, 'text')
+          caption.setAttribute('x', 5 + 10 * left + 5 * tw)
+          caption.setAttribute('y', bottom + 10 * top + 3.3)
+          caption.setAttribute('text-anchor','middle')
+          caption.setAttribute('style', 'font:2.4px sans-serif;fill:black')
+          caption.textContent = width + ' cm'
+          marks.append(caption)
+        }
       }
+      page.append(marks,label)
+      container.append(page)
     }
+    if (shared) await Promise.all([...container.querySelectorAll('img')].map(img => img.decode()))
     window.print()
   }
 
-  window.InkExport = {png, svg, print}
+  window.InkExport = {png, svg, print, plan}
 })()
