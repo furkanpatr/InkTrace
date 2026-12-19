@@ -16,6 +16,10 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
 
+## Trace over the photo
+
+Select **Pen** or **Eraser** to see the photo beneath the strokes at 25% opacity. Increase **Reference** for a clearer photo or set it to zero to hide it. Both tools share this setting. Select **Stencil** to review the result alone. The reference never appears in PNG, SVG or print output.
+
 ## Automatic style and cleanup
 
 When broad, out-of-focus side regions are detected, the style estimate uses the sharper interior. **Clean background** reduces striped clothing and detached marks near the frame. Check the result if the tattoo reaches an edge or the background is also sharp. You can disable cleanup and use **Crop** or **Lasso**.

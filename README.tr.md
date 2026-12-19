@@ -16,6 +16,10 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
+## Çizerken fotoğrafı referans al
+
+**Kalem** veya **Silgi** seçince fotoğraf çizgilerin altında %25 görünür. **Referans** kaydırıcısını artırarak fotoğrafı belirginleştir, sıfıra getirerek gizle. İki araç aynı ayarı kullanır. **Stencil** sekmesi yalnızca sonucu gösterir. Referans fotoğraf PNG, SVG veya baskıya eklenmez.
+
 ## Otomatik tarz ve temizlik
 
 Geniş, bulanık yan bölgeler algılandığında uygulama tarzı tahmin ederken daha net olan iç bölgeye ağırlık verir. **Arka planı temizle** çizgili kıyafet ve kopuk kenar izlerini azaltır. Netlik farkı azsa veya dövme kadrajın kenarındaysa sonucu kontrol et. Gerekirse temizliği kapatıp **Kırp** veya **Kement** kullan.

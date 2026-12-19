@@ -43,7 +43,13 @@ article{overflow:hidden}
 #photo,#inspection,#overlay,#split{position:absolute;inset:0}
 #inspection{pointer-events:none}
 #frame[data-mirror="1"] canvas{transform:scaleX(-1)}
-#ink.purple{filter:url(#violet)}
+#trace{position:absolute;inset:0;pointer-events:none}
+#frame.tracing{background:white}
+#frame.tracing #ink{visibility:hidden}
+#frame.tracing #photo{clip-path:none!important;opacity:var(--reference)}
+#frame.tracing #inspection{z-index:1}
+#frame.tracing #overlay{z-index:2}
+#ink.purple,#ink.purple~#trace{filter:url(#violet)}
 #split{width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
 #divider{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white;pointer-events:none;box-shadow:0 0 4px #0006}
 #divider:before{content:'‹ ›';position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:white;color:black;font:bold 22px/38px Arial;width:38px;text-align:center;box-shadow:0 1px 6px #0004}
@@ -53,7 +59,9 @@ article{overflow:hidden}
 .tools button[aria-pressed=true]{background:#412921;color:#ff986d}
 .tools svg,.history svg{display:block;margin:auto;width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #brushBox,#colors{justify-content:center;flex-wrap:wrap;margin:0;padding:4px 10px 10px}
-#brush{width:125px}
+#brushBox{display:flex;gap:4px 22px}
+#brushBox input{width:clamp(100px,18vw,136px)}
+#brushBox output{min-width:4ch;text-align:right}
 #colors button{background:var(--color);border:1px solid #888;border-radius:50%;width:30px;height:30px;padding:0}
 #colors button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
 #penColor{width:40px;height:32px;cursor:pointer;background:transparent;border:0}
@@ -133,7 +141,7 @@ footer button{font-size:13px;padding:7px 10px}
 <div class="bar"><div class="tabs"><button><span data-en="Original">Orijinal</span></button><button aria-pressed="true"><span data-en="Compare">Karşılaştır</span></button><button><span data-en="Stencil">Stencil</span></button></div>
 <div class="view"><button id="minus" aria-label="Uzaklaştır / Zoom out">−</button><button id="fit"><span data-en="Fit">Sığdır</span></button><button id="plus" aria-label="Yakınlaştır / Zoom in">＋</button></div>
 <div class="history"><button id="undo" aria-label="Geri al / Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"/></svg></button><button id="redo" aria-label="Yinele / Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H9a6 6 0 0 0-6 6v2"/></svg></button></div></div>
-<div id="stage"><div id="frame"><canvas id="ink"></canvas><canvas id="inspection" hidden></canvas><canvas id="photo"></canvas><input type="range" min="0" max="100" value="50" id="split"><div id="divider"></div><canvas id="overlay"></canvas></div></div>
+<div id="stage"><div id="frame"><canvas id="ink"></canvas><canvas id="inspection" hidden></canvas><canvas id="photo"></canvas><canvas id="trace" aria-hidden="true" hidden></canvas><input type="range" min="0" max="100" value="50" id="split"><div id="divider"></div><canvas id="overlay"></canvas></div></div>
 <div id="review" hidden aria-live="polite"></div>
 <div class="tools"><button data-tool="pan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg><span data-en="Pan">Taşı</span></button>
 <button data-tool="crop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16"/></svg><span data-en="Crop">Kırp</span></button>
@@ -141,7 +149,10 @@ footer button{font-size:13px;padding:7px 10px}
 <button data-tool="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg><span data-en="Pen">Kalem</span></button>
 <button data-tool="eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20l-6-6L15 2l7 7-11 11H9zm-1-11 7 7m-5 4h11"/></svg><span data-en="Eraser">Silgi</span></button>
 <button data-tool="repair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7zM8 9l7 7M11 12h.1M14 9h.1"/></svg><span data-en="Repair">Onar</span></button></div>
-<label id="brushBox" hidden><span data-en="Brush">Fırça</span> <input id="brush" type="range" min="1" max="80" value="6"> <output id="brushSize">6 px</output></label>
+<div id="brushBox" hidden>
+<label><span data-en="Brush">Fırça</span> <input id="brush" type="range" min="1" max="80" value="6"> <output id="brushSize">6 px</output></label>
+<label><span data-en="Reference">Referans</span> <input id="reference" type="range" min="0" max="100" value="25"> <output id="referenceValue">25%</output></label>
+</div>
 <div id="colors" hidden><label><span data-en="Pen color">Kalem rengi</span> <input id="penColor" type="color" value="#000000"></label></div>
 <div role="status" id="status"></div></article>
 <aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
@@ -193,4 +204,4 @@ footer button{font-size:13px;padding:7px 10px}
 </details>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=5"></script><script src="export.js?v=2"></script><script src="studio.js?v=13"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=2"></script><script src="studio.js?v=14"></script></body></html>

@@ -1,8 +1,9 @@
 'use strict'
 
 // Keep paths in source pixels so changes to the underlying stencil can be replayed.
-window.createEditor = function createEditor({frame, stage, overlay, onCrop, onRepair, onChange}) {
+window.createEditor = function createEditor({frame, stage, overlay, photo, onCrop, onRepair, onChange}) {
   const preview = overlay.getContext('2d')
+  let erasePattern = null
   const history = []
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
   let cursor = 0, mode = 'compare', width = 1, height = 1, size = 8
@@ -92,6 +93,14 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onRe
       ctx.lineJoin = ctx.lineCap = 'round'
       ctx.strokeStyle = kind === 'pen' ? edit.color : '#fff'
       ctx.stroke(path)
+      // Reveal the same part of the reference while dragging the eraser.
+      // History and exported pixels never include this live overlay.
+      if (live && kind === 'eraser' && frame.classList.contains('tracing')) {
+        ctx.globalAlpha = Number(frame.style.getPropertyValue('--reference'))
+        erasePattern ??= ctx.createPattern(photo, 'no-repeat')
+        ctx.strokeStyle = erasePattern
+        ctx.stroke(path)
+      }
     }
     ctx.restore()
   }
@@ -99,6 +108,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onRe
   function cancel() {
     const old = drag
     drag = null
+    erasePattern = null
     if (old && stage.hasPointerCapture(old.id)) stage.releasePointerCapture(old.id)
     preview.clearRect(0, 0, width, height)
     if (mode === 'pan') stage.style.cursor = 'grab'

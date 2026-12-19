@@ -5,6 +5,8 @@ const sliders=['detail','weight','smooth'].map($)
 const tabs=[...document.querySelectorAll('.tabs button')]
 const tools=[...document.querySelectorAll('[data-tool]')]
 const base=document.createElement('canvas')
+const trace=$('trace'),reference=$('reference')
+let traceMask=null,traceDirty=true
 const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
@@ -19,7 +21,7 @@ function showSuggestion(){
 const drawingMode=()=>paper&&checked('lineArt')
 let region, beforeCrop, sourcePixels, separation
 const past=[], future=[]
-const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onRepair:repairArea,onChange(newEdit){
+const editor=createEditor({frame,stage,overlay:$('overlay'),photo,onCrop:crop,onRepair:repairArea,onChange(newEdit){
  if(newEdit)future.length=0
  compose()
 }})
@@ -61,6 +63,29 @@ function layout(){
  frame.style.width=w*scale+'px';frame.style.height=h*scale+'px'
 }
 window.onresize=layout
+// The photo stays below this transparent preview. Only the original ink
+// canvas is used by detection, edits and opaque exports.
+function refreshTrace(){
+ if(trace.hidden||!traceDirty||!traceMask)return
+ if(trace.width!==w||trace.height!==h){trace.width=w;trace.height=h}
+ const ctx=trace.getContext('2d')
+ const data=ctx.createImageData(w,h)
+ for(let i=0;i<traceMask.length;i++)if(traceMask[i])data.data[4*i+3]=255
+ ctx.putImageData(data,0,0)
+ editor.apply(ctx,true)
+ traceDirty=false
+}
+function updateReference(){
+ const amount=+reference.value
+ const active=mode===2&&(tool==='pen'||tool==='eraser')&&amount>0
+ $('referenceValue').value=amount+'%'
+ reference.setAttribute('aria-valuetext',amount+'%')
+ frame.style.setProperty('--reference',amount/100)
+ frame.classList.toggle('tracing',active)
+ trace.hidden=!active
+ refreshTrace()
+}
+reference.oninput=updateReference
 function show(i){
  mode=i
  tabs.forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
@@ -68,6 +93,7 @@ function show(i){
  const pos=[100,+split.value,0][i]
  $('divider').style.left=pos+'%'
  photo.style.clipPath=checked('flip')?'inset(0 0 0 '+(100-pos)+'%)':'inset(0 '+(100-pos)+'% 0 0)'
+ updateReference()
 }
 function activate(name,i=2){
  if(name!=='crop')beforeCrop=null
@@ -150,6 +176,8 @@ function compose(){
  const ctx=ink.getContext('2d')
  ctx.drawImage(base,0,0)
  editor.apply(ctx)
+ traceDirty=true
+ refreshTrace()
  inspect()
  $('undo').disabled=!editor.canUndo()&&!past.length
  $('redo').disabled=!editor.canRedo()&&!future.length
@@ -237,6 +265,7 @@ function draw(){
   return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'),sourcePixels,subjectBounds)
  }
  const mask=render(opts)
+ traceMask=mask
  autoAdded=null
  if(checked('preview')&&opts.bridge){
   const raw=render({...opts,bridge:false})
@@ -308,6 +337,8 @@ $('purple').onchange=()=>ink.classList.toggle('purple',checked('purple'))
 $('cm').oninput=info
 function mount(area,state){
  stopInference()
+ traceMask=null;traceDirty=true
+ trace.width=trace.height=0
  $('printPages')?.replaceChildren()
  gray=null;prediction=null
  region=area
@@ -362,6 +393,7 @@ function reset(){
  for(const id of ['hd','flip','purple','shadow','transparent','preview','detect'])$(id).checked=false
  $('ai').checked=$('bridge').checked=$('curves').checked=true
  $('brush').value=6;$('brush').oninput()
+ reference.value=reference.defaultValue
  chooseColor('#000000')
  $('flip').onchange();$('purple').onchange()
  past.length=future.length=0
