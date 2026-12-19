@@ -10,6 +10,7 @@ const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
 let paper=false
 let suggested='auto'
+let subjectBounds=null
 const activeStyle=()=>$('style').value==='smart'?suggested:$('style').value
 function showSuggestion(){
  const name=$('style').querySelector('option[value="'+suggested+'"]').textContent
@@ -232,7 +233,7 @@ function draw(){
  function render(options){
   const result=renderStencil(gray,w,h,map,options)
   if(paper)return result
-  return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'),sourcePixels)
+  return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'),sourcePixels,subjectBounds)
  }
  const mask=render(opts)
  autoAdded=null
@@ -322,7 +323,8 @@ function mount(area,state){
  $('photoCleanup').hidden=paper
  $('smart').disabled=paper
  const previous=stencilProfiles[activeStyle()]
- suggested=paper?'auto':suggestStyle(gray,w,h)
+ subjectBounds=paper?null:focusBounds(gray,w,h)
+ suggested=paper?'auto':suggestStyle(gray,w,h,subjectBounds)
  showSuggestion()
  if(!state&&!sample&&!paper)preset($('smart').index)
  else if($('style').value==='smart'){

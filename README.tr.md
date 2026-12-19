@@ -18,6 +18,8 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 ## Otomatik tarz ve temizlik
 
+Geniş, bulanık yan bölgeler algılandığında uygulama tarzı tahmin ederken daha net olan iç bölgeye ağırlık verir. **Arka planı temizle** çizgili kıyafet ve kopuk kenar izlerini azaltır. Netlik farkı azsa veya dövme kadrajın kenarındaysa sonucu kontrol et. Gerekirse temizliği kapatıp **Kırp** veya **Kement** kullan.
+
 Bir fotoğraf yüklediğinde **Dövme tarzı** menüsü önerilen profili gösterir. Uygulama çizgi yoğunluğu, simetri, dolgu ve dokuya göre yerel bir tahmin yapar. Kırpma sonucu değiştirebilir. Beyaz zeminli çizimler kendi işlem yolunu kullanır.
 
 **Diğer ayarlar** altında **Arka planı temizle** kenarlardaki kopuk izleri, **Cilt gölgelerini azalt** ise çevresinde koyu çizgi bulunmayan gölge izlerini azaltır. Dotwork noktalarını korumak için gölge filtresi bu profili atlar. Bir ayrıntı silinirse ilgili kutuyu kapat. Elle tarz seçmek iki temizliği de kapatır. Önceki açılış görünümü için **Standart** seç.

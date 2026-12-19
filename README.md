@@ -18,6 +18,8 @@ Edits stay in this tab. Download your work before reloading or switching photos.
 
 ## Automatic style and cleanup
 
+When broad, out-of-focus side regions are detected, the style estimate uses the sharper interior. **Clean background** reduces striped clothing and detached marks near the frame. Check the result if the tattoo reaches an edge or the background is also sharp. You can disable cleanup and use **Crop** or **Lasso**.
+
 When you load a photo, **Tattoo style** shows a preset suggested locally from stroke density, symmetry, fill and texture. Cropping can change the suggestion. White-background drawings retain their own processing path.
 
 Under **More settings**, **Clean background** reduces disconnected marks near the edges. **Reduce skin shadows** filters out shadow traces without dark strokes nearby. It skips dotwork to preserve individual dots. Turn either off if details disappear. Selecting a manual preset turns both off. Choose **Standard** for the previous initial view.

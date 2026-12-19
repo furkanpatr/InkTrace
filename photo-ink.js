@@ -71,9 +71,128 @@
     return mask
   }
 
+  // A broad defocused margin has little fine texture, even across printed
+  // stripes. Clip the response so isolated high-contrast edges cannot dominate.
+  function focusBounds(gray,w,h){
+    if(Math.min(w,h)<96)return null
+    const columns=new Float32Array(w),bins=new Float32Array(24)
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x
+      columns[x]+=Math.min(10,Math.abs(gray[i]-(gray[i-1]+gray[i+1]+gray[i-w]+gray[i+w])/4))
+    }
+    for(let x=0;x<w;x++)bins[Math.floor(x*24/w)]+=columns[x]*24/(w*h)
+    const middle=bins.slice(9,15).sort()[3]
+    if(middle<2)return null
+    function span(start,dir){
+      let n=0
+      while(n<10&&bins[start+n*dir]<middle*.44)n++
+      if(n<4||n>=10||bins[start+n*dir]<middle*.62)return 0
+      if(bins[start+(n-1)*dir]-bins[start+(n-2)*dir]>middle*.25)n--
+      return Math.round(n*w/24)
+    }
+    const left=span(0,1),right=span(23,-1)
+    if(!left&&!right)return null
+    return {left,right,middle}
+  }
+  window.focusBounds=focusBounds
+
+  // Follow the strongest sustained transition near the focus boundary.
+  // Do not search through the central ink for a stronger edge.
+  function clearMargins(out,gray,w,h,bounds,rgba){
+    const radius=Math.max(5,Math.round(w*.045))
+    const detail=new Uint8Array(gray.length)
+    for(let i=w+1;i<gray.length-w-1;i++){
+      detail[i]=Math.min(10,Math.round(Math.abs(gray[i]-(gray[i-1]+gray[i+1]+gray[i-w]+gray[i+w])/4)))
+    }
+    const focus=box(detail,w,h,Math.max(4,Math.round(radius*.45)))
+    for(const dir of [1,-1]){
+      const span=dir===1?bounds.left:bounds.right
+      if(!span)continue
+      const first=dir===1?0:w-1
+      const scores=new Float32Array(radius*2+1)
+      const cuts=new Int32Array(h)
+      function add(y,sign){
+        if(y<0||y>=h)return
+        for(let k=0;k<scores.length;k++){
+          const i=y*w+first+dir*(span-radius+k)
+          scores[k]+=sign*Math.min(100,Math.abs(gray[i-2]-gray[i+2]))
+        }
+      }
+      const band=Math.round(radius*.6)
+      for(let y=0;y<band;y++)add(y,1)
+      for(let y=0;y<h;y++){
+        add(y+band,1);add(y-band-1,-1)
+        let best=radius,peak=0
+        for(let k=0;k<scores.length;k++){
+          const score=scores[k]*(1-.5*Math.abs(k-radius)/radius)
+          if(score>peak){best=k;peak=score}
+        }
+        cuts[y]=span+(peak>band*25?best-radius:0)
+      }
+      for(let y=0;y<h;y++){
+        const base=y*w+first
+        let limit=cuts[y]+2
+        // A curved shoulder can turn inwards beyond the global boundary.
+        // Only extend through the blur if sharp detail resumes on this row.
+        let edge=limit
+        while(edge<w*.49&&focus[base+dir*edge]<bounds.middle*.44)edge++
+        if(edge<w*.49)limit=edge
+        if(gray[base]<18&&gray[base+dir*(span-radius)]<18){
+          // Preserve shaded ink immediately inside a near-black backdrop.
+          limit=span-radius
+          while(limit<cuts[y]&&gray[base+dir*limit]<20)limit++
+        }else if(rgba){
+          // Follow dark cool fabric along the seam, stopping at the first
+          // sustained change of colour or luminance.
+          let run=0
+          for(let x=limit;x<span+radius*2;x++){
+            const i=base+dir*x
+            if(gray[i]<90&&rgba[4*i+2]-rgba[4*i]>14){run=0;limit=x+1}
+            else if(++run>4)break
+          }
+        }
+        const start=y*w+(dir===1?0:w-limit)
+        out.fill(0,start,start+limit)
+      }
+    }
+  }
+
+  // Remove a detached peripheral group only across a clear whitespace
+  // channel, and only when most of the design remains on the other side.
+  function trimDetached(out,w,h){
+    const cols=new Uint32Array(w),rows=new Uint32Array(h)
+    let total=0
+    for(let i=0;i<out.length;i++)if(out[i]===1){cols[i%w]++;rows[Math.floor(i/w)]++;total++}
+    function margin(axis,dir){
+      let gap=0,count=0
+      for(let k=0;k<axis.length*.32;k++){
+        const n=axis[dir===1?k:axis.length-1-k]
+        count+=n
+        if(count>total*.24)break
+        gap=n?0:gap+1
+        if(count>total*.025&&gap>=axis.length*.045)return k
+      }
+      return 0
+    }
+    const left=margin(cols,1),right=margin(cols,-1),top=margin(rows,1),bottom=margin(rows,-1)
+    for(let y=0;y<h;y++){
+      if(y<top||y>=h-bottom)out.fill(0,y*w,y*w+w)
+      else{out.fill(0,y*w,y*w+left);out.fill(0,y*w+w-right,y*w+w)}
+    }
+  }
+
   // Pick an extraction preset from stroke morphology, not object recognition.
-  window.suggestStyle=function(gray,w,h){
+  window.suggestStyle=function(gray,w,h,bounds=focusBounds(gray,w,h)){
    if(Math.min(w,h)<16)return 'auto'
+   if(bounds){
+     const width=w-bounds.left-bounds.right
+     const subject=new Uint8Array(width*h)
+     for(let y=0;y<h;y++){
+       const i=y*w+bounds.left
+       subject.set(gray.subarray(i,i+width),y*width)
+     }
+     gray=subject;w=width
+   }
    const size=Math.min(w,h),r=Math.max(4,Math.round(.035*size)),a=box(gray,w,h,1),bg=background(a,w,h,r)
    const ink=new Uint8Array(w*h)
    const broad=background(a,w,h,Math.max(14,Math.round(.18*size)))
@@ -100,6 +219,10 @@
    if(coverage<.008&&wide/n<.04)return 'auto'
    if(coverage<.12&&wide/n>.1)return 'tribal'
    if(!count)return 'auto'
+   if(bounds&&fine/count>.3&&wide/n>.05){
+     return rough/n>.18?'animal':'portrait'
+   }
+   if(coverage>.12&&solid/count>.1&&rough/n<.12&&wide/n<.07&&mirror/count<.32)return 'tribal'
    if(fine/count>.45&&dots/n>.008)return 'dotwork'
    if(coverage<.13)return w>h*1.4?'script':'fine'
    if(mirror/count>.42&&solid/count>.14)return 'blackwork'
@@ -175,13 +298,15 @@
 
   // Reject unsupported marks as whole components to avoid cutting through
   // connected veins. Broad, smooth shadows lack a two-sided dark ridge.
-  window.cleanPhoto=function(mask,gray,w,h,style,removeBackground,reduceShadows,rgba){
+  window.cleanPhoto=function(mask,gray,w,h,style,removeBackground,reduceShadows,rgba,bounds){
    if(!removeBackground&&!reduceShadows)return mask
    const size=Math.min(w,h),r=Math.max(5,Math.round(size*.06))
    const local=reduceShadows?background(gray,w,h,Math.max(3,Math.round(size*.025))):null
    const out=mask.slice(),queue=new Int32Array(mask.length)
    let texture
    if(removeBackground&&size>=32){
+     if(bounds)clearMargins(out,gray,w,h,bounds,rgba)
+     if(size>=160&&(style==='fine'||style==='tribal'))trimDetached(out,w,h)
      if(style==='mandala')texture=filterTexture(out,gray,w,h,r,rgba)
      if(['geometry','botanical','animal','portrait'].includes(style))trimSides(out,gray,w,h,r)
    }
@@ -189,6 +314,7 @@
    const dotted=style==='dotwork'
    // Ignore isolated side clutter only if the subject is denser elsewhere.
    let maxDensity=0
+   let largest=0,mainTop=0,total=0
    if(density)for(const value of density)maxDensity=Math.max(maxDensity,value)
    for(let i=0;i<out.length;i++){
      if(out[i]!==1)continue
@@ -217,6 +343,16 @@
      const lint=texture&&texture[i]>=24&&outer&&end<r*8
      const shade=reduceShadows&&!dotted&&!facial&&anchors<end*.04&&end<r*9
      if(stray||shade||lint)for(let j=0;j<end;j++)out[queue[j]]=0
+     else{
+       total+=end
+       if(end>largest){largest=end;mainTop=minY}
+     }
+   }
+   // A detached group running into the top border above a dominant line
+   // drawing is often hair or a necklace. Require a fully blank separator.
+   if(removeBackground&&style==='fine'&&largest>total*.5&&mainTop>h*.16&&mainTop<h*.4){
+     const top=out.subarray(0,w*mainTop)
+     if(top.subarray(0,w*2).includes(3)&&!top.subarray(-w*2).includes(3))top.fill(0)
    }
    for(let i=0;i<out.length;i++)if(out[i]===3)out[i]=1
    return out

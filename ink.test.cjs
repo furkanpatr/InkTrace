@@ -12,6 +12,31 @@ const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79,
 const tones = {light: [240, 196, 164], medium: [194, 138, 104], deep: [139, 91, 66]}
 const navy = [10, 17, 31], charcoal = [23, 23, 23]
 
+test('out-of-focus striped margins are removed without deleting parallel tattoo strokes', () => {
+  const W=288,H=192
+  for(const flip of [false,true]){
+    const gray=new Uint8Array(W*H),mask=new Uint8Array(W*H)
+    const at=(x,y)=>y*W+(flip?W-1-x:x)
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const i=at(x,y),stripe=y%32<3
+      gray[i]=x<192?145+((x+y)%2)*14:stripe?70:235
+      if(stripe&&(x>200||x>68&&x<165))mask[i]=1
+    }
+    const bounds=window.focusBounds(gray,W,H)
+    assert.ok(bounds)
+    const result=window.cleanPhoto(mask,gray,W,H,'animal',true,false,null,bounds)
+    assert.equal(result[at(242,96)],0)
+    assert.equal(result[at(105,96)],1)
+    assert.equal(window.cleanPhoto(mask,gray,W,H,'animal',false,false,null,bounds)[at(242,96)],1)
+  }
+})
+
+test('repeating lines alone do not define a background', () => {
+  const gray=Uint8Array.from({length:w*h},(_,i)=>Math.floor(i/w)%10<3?25:215)
+  assert.equal(window.focusBounds(gray,w,h),null)
+  assert.equal(window.focusBounds(new Uint8Array(16),4,4),null)
+})
+
 test('trim a one-sided limb outline up to its junction, preserving parallel ink', () => {
   for(const flip of [false,true]){
     const mask=new Uint8Array(w*h),gray=new Uint8Array(w*h).fill(160)
