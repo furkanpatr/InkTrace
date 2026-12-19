@@ -1,6 +1,6 @@
 # InkTrace
 
-[__Türkçe__](README.tr.md)
+[**Try the live demo**](https://furkanpatr.github.io/InkTrace/) · [Türkçe](README.tr.md)
 
 Turn a photo into a tattoo stencil in your browser. The downloaded app runs offline, with no account, API key or server. Image processing happens on the device. Works best with clear, high-contrast subjects. Review fine details before transferring a design.
 

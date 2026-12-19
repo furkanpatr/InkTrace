@@ -1,6 +1,6 @@
 # InkTrace
 
-[English](README.md)
+[**Canlı demoyu aç**](https://furkanpatr.github.io/InkTrace/) · [English](README.md)
 
 InkTrace, fotoğrafları tarayıcıda dövme şablonuna dönüştürür. Hesap, API anahtarı veya sunucu gerektirmez. İndirilen uygulama çevrimdışı çalışır. Fotoğraf cihazda işlenir.
 
