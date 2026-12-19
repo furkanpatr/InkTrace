@@ -8,6 +8,8 @@ const base=document.createElement('canvas')
 const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
+let paper=false
+const drawingMode=()=>paper&&checked('lineArt')
 let region, beforeCrop, sourcePixels, separation
 const past=[], future=[]
 const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onRepair:repairArea,onChange(newEdit){
@@ -25,7 +27,7 @@ function status(message){
   compare:mode===1?tr('Karşılaştırmak için çizgiyi sürükle.','Drag the divider to compare.'):tr('Düzenlemek için bir araç seç.','Choose a tool to edit.')
  }
  $('status').textContent=message||(busy?tr('Cihazında işleniyor…','Processing on your device…'):
- (checked('lineArt')?tr('Çizim modu','Line art'):checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
+ (drawingMode()?tr('Çizim modu','Line art'):checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
 }
 function translate(){
  document.documentElement.lang=$('lang').value
@@ -147,7 +149,7 @@ function compose(){
 }
 function settings(){
  const [detail,weight,smooth]=sliders.map(s=>+s.value)
- return {detail,weight,smooth,lineArt:checked('lineArt'),black:stencilProfiles[$('style').value].black,
+ return {detail,weight,smooth,lineArt:drawingMode(),keepHairlines:!paper&&checked('lineArt'),black:(paper||!checked('lineArt'))&&stencilProfiles[$('style').value].black,
   bridge:checked('bridge'),curves:checked('curves'),shadow:checked('shadow'),
   preserveDots:checked('preserveDots'),strength:$('strength').value}
 }
@@ -164,7 +166,7 @@ function repairArea(x,y,width,height){
  const left=Math.max(0,x-18),top=Math.max(0,y-18)
  const W=Math.min(w,x+width+18)-left,H=Math.min(h,y+height+18)-top
  const mask=inkMask(left,top,W,H)
- const result=repairMask(mask,W,H,$('strength').value,checked('lineArt')&&checked('curves'))
+ const result=repairMask(mask,W,H,$('strength').value,drawingMode()&&checked('curves'))
  const indices=[]
  for(let v=y;v<y+height;v++)for(let u=x;u<x+width;u++){
   const k=(v-top)*W+u-left
@@ -234,12 +236,12 @@ function draw(){
 function engine(){
  stopInference()
  clearTimeout(timer)
- $('ai').disabled=checked('lineArt')
- $('skinSetting').hidden=checked('lineArt')||!checked('ai')
- $('curveSetting').hidden=!checked('lineArt')
- $('dotSetting').hidden=!checked('lineArt')
- $('hd').disabled=checked('lineArt')||!checked('ai')
- busy=!checked('lineArt')&&checked('ai')&&!prediction
+ $('ai').disabled=drawingMode()
+ $('skinSetting').hidden=drawingMode()||!checked('ai')
+ $('curveSetting').hidden=!drawingMode()
+ $('dotSetting').hidden=!drawingMode()
+ $('hd').disabled=drawingMode()||!checked('ai')
+ busy=!drawingMode()&&checked('ai')&&!prediction
  if(busy)$('inspection').hidden=$('review').hidden=true
  for(const id of ['printBtn','save','svg'])$(id).disabled=busy
  status()
@@ -272,10 +274,8 @@ $('style').onchange=e=>{
  preset(e.target.selectedIndex)
  if(!gray)return
  // Sparse, pale drawings and solid blackwork can escape narrow-line detection.
- if($('style').selectedIndex>=2&&!checked('lineArt')){
-  let white=0
-  for(const value of gray)if(value>=245)white++
-  if(white>gray.length*.55){$('lineArt').checked=true;engine()}
+ if(paper&&$('style').selectedIndex>=2&&!checked('lineArt')){
+  $('lineArt').checked=true;engine()
  }
 }
 for(const s of [...sliders,$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots'),$('isolate')])s.oninput=update
@@ -303,6 +303,7 @@ function mount(area,state){
  separation=null
  gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2])
+ paper=hasPaperBackground(gray)
  $('lineArt').checked=state?.lineArt??isLineArt(gray,w,h)
  split.value=state?.split??50
  $('cm').value=state?.cm??Math.max(1,Math.min(12,Math.floor(270*w/h)/10))

@@ -9,6 +9,21 @@ const {renderStencil} = window
 const width = 64, height = 40
 const index = (x, y) => y * width + x
 
+test('fine strokes on a dark photo do not turn skin or soft shadows black', () => {
+  const gray=Uint8Array.from({length:width*height},(_,i)=>65+i%width)
+  assert.equal(window.hasPaperBackground(gray),false)
+  for(let x=9;x<54;x++)gray[index(x,20)]=8
+  gray[index(30,10)]=0
+  for(const prediction of [null,new Float32Array(gray.length)]){
+    const result=renderStencil(gray,width,height,prediction,{
+      ...window.stencilProfiles.auto,lineArt:false,keepHairlines:true
+    })
+    assert.equal(result[index(30,20)],1)
+    assert.equal(result[index(30,10)],0)
+    assert.ok(result.filter(Boolean).length<gray.length*.12)
+  }
+})
+
 // Supply the same source drawing to the classic pipeline and to a simulated
 // TEED probability map. This tests postprocessing without loading model weights.
 function render(engine, segments, bridge = true) {

@@ -82,6 +82,32 @@
   }
   window.isLineArt=isLineArt
 
+  // Direct thresholding needs a predominantly white drawing surface.
+  window.hasPaperBackground=function(gray){
+    let white=0
+    for(const value of gray)if(value>=245)white++
+    return white>gray.length*.55
+  }
+
+  // A photographic hairline has lighter pixels on both sides along
+  // several consecutive samples. A shadow or isolated pore does not.
+  function keepHairlines(gray,w,h,edges,detail,smooth){
+    const contrast=24+(100-detail)*.32+smooth*3
+    for(const [along,across] of [[1,w],[w,1],[w+1,w-1],[w-1,w+1]]){
+      for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+        const i=y*w+x
+        if(edges[i]>=2)continue
+        let j=-1
+        for(;j<=1;j++){
+          const p=i+j*along,v=gray[p]
+          if(v>gray[p-across]||v>=gray[p+across]||
+             Math.min(gray[p-2*across],gray[p+2*across])-v<contrast)break
+        }
+        if(j===2)edges[i]=2
+      }
+    }
+  }
+
   const defaults={detail:60,weight:1,smooth:2,bridge:true,curves:true,
     strength:'balanced',preserveDots:false,black:false,shadow:false}
   window.stencilProfiles={
@@ -525,6 +551,7 @@
     }
     const separated=!lineArt&&prediction&&options.photoMask
     if(separated)combineInk(edges,separated.slice(),w,h,options.style,mag)
+    if(!lineArt&&options.keepHairlines)keepHairlines(gray,w,h,edges,detail,smooth)
     if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt,options.strength)
 
     if(lineArt&&bridge&&options.curves!==false&&options.strength!=='light')completeCurves(edges,w,h,offsets)
