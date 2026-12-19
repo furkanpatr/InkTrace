@@ -35,6 +35,11 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #printPages small:before{content:none}
 @media(max-width:850px){#stage{height:clamp(245px,82vw,410px)}}
 
+#colors{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;padding:4px 10px 12px}
+#colors button{background:var(--color);border:1px solid #888;border-radius:50%;width:29px;height:29px;padding:0}
+#colors button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#colors label{margin:0;font-size:13px}
+#penColor{width:40px;height:32px;vertical-align:middle;cursor:pointer;background:transparent;border:0}
 </style>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="violet" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".64" intercept=".36"/><feFuncG type="linear" slope=".85" intercept=".15"/><feFuncB type="linear" slope=".36" intercept=".64"/></feComponentTransfer></filter></svg>
@@ -48,6 +53,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <button id="undo"><span data-en="↶ Undo">↶ Geri</span></button><button id="redo"><span data-en="↷ Redo">↷ İleri</span></button>
 </div>
 <div class="view"><button id="minus" aria-label="Uzaklaştır / Zoom out">−</button><button id="fit"><span data-en="Fit">Sığdır</span></button><button id="plus" aria-label="Yakınlaştır / Zoom in">＋</button><label id="brushBox" hidden><span data-en="Brush">Fırça</span> <input id="brush" type="range" min="1" max="80" value="6"> <output id="brushSize">6 px</output></label></div>
+<div id="colors" hidden><label><span data-en="Pen color">Kalem rengi</span> <input id="penColor" type="color" value="#000000"></label></div>
 <div role="status" id="status"></div></article>
 <aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
 <div class="checks"><label><input type="checkbox" id="ai" checked> TEED AI</label><label><input type="checkbox" id="hd"> <span data-en="High detail">Yüksek detay</span></label></div>
@@ -66,4 +72,4 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <label><input type="checkbox" id="transparent"> <span data-en="Transparent PNG">Şeffaf PNG</span></label>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js"></script><script src="editor.js"></script><script src="export.js"></script><script src="studio.js"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js"></script><script src="editor.js?v=2"></script><script src="export.js?v=2"></script><script src="studio.js?v=2"></script></body></html>

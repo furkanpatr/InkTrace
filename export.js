@@ -12,24 +12,7 @@
   }
 
   function png(canvas, transparent = false) {
-    const out = document.createElement('canvas')
-    out.width = canvas.width
-    out.height = canvas.height
-    const ctx = out.getContext('2d')
-    ctx.fillStyle = 'white'
-    ctx.fillRect(0, 0, out.width, out.height)
-    ctx.drawImage(canvas, 0, 0)
-    if (transparent) {
-      // Preserve partial coverage at anti-aliased brush edges.
-      const image = ctx.getImageData(0, 0, out.width, out.height)
-      const data = image.data
-      for (let i = 0; i < data.length; i += 4) {
-        data[i + 3] = 255 - data[i]
-        data[i] = data[i + 1] = data[i + 2] = 0
-      }
-      ctx.putImageData(image, 0, 0)
-    }
-    out.toBlob(blob => {
+    canvas.toBlob(blob => {
       if (blob) download(blob, transparent ? 'inktrace-transparent.png' : 'inktrace-stencil.png')
     }, 'image/png')
   }
@@ -39,12 +22,23 @@
     const pixels = canvas.getContext('2d').getImageData(0, 0, w, h).data
     const stride = w + 1
     const links = new Uint8Array(stride * (h + 1))
-    const dark = p => (255 - pixels[p]) * pixels[p + 3] >= 128 * 255
+    const dark = p => pixels[p+3]>=128 && !(pixels[p]|pixels[p+1]|pixels[p+2])
+    const runs = new Map()
+    const rgb = p => (pixels[p]<<16) | (pixels[p+1]<<8) | pixels[p+2]
     // Clockwise unit edges on the pixel grid, omitting shared edges.
     // Each vertex stores a mask of exits: right, down, left, up.
     for (let y = 0, p = 0; y < h; y++) {
       for (let x = 0; x < w; x++, p += 4) {
-        if (!dark(p)) continue
+        if (pixels[p+3]<128) continue
+        if (!dark(p)) {
+          // Group adjacent pixels of the same ink into horizontal vector runs.
+          const color=rgb(p), start=x
+          while(x+1<w && pixels[p+7]>=128 && rgb(p+4)===color){x++;p+=4}
+          if(!runs.has(color))runs.set(color,[])
+          const length=x-start+1
+          runs.get(color).push('M'+start+' '+y+'h'+length+'v1h-'+length+'Z')
+          continue
+        }
         const k = y * stride + x
         if (!y || !dark(p - w * 4)) links[k] |= 1
         if (x === w - 1 || !dark(p + 4)) links[k + 1] |= 2
@@ -78,7 +72,11 @@
         }
       }
     }
-    parts.push(chunk, '"/></svg>')
+    parts.push(chunk, '"/>')
+    for (const [color,paths] of runs) {
+      parts.push('<path fill="#'+color.toString(16).padStart(6,'0')+'" d="',paths.join(''),'"/>')
+    }
+    parts.push('</svg>')
     download(new Blob(parts, {type: 'image/svg+xml'}), 'inktrace-stencil.svg')
   }
 

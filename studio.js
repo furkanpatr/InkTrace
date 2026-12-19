@@ -64,6 +64,7 @@ function activate(name,i=2){
  editor.tool(name)
  tools.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===name))
  $('brushBox').hidden=!['pen','eraser'].includes(name)
+ $('colors').hidden=name!=='pen'
  show(i);status()
 }
 tabs.forEach((b,n)=>b.onclick=()=>activate('compare',n))
@@ -111,6 +112,24 @@ $('brush').oninput=()=>{
  editor.brush(+$('brush').value)
  $('brushSize').value=$('brush').value+' px'
 }
+function chooseColor(value){
+ $('penColor').value=value
+ editor.color(value)
+ for(const b of $('colors').querySelectorAll('button'))b.setAttribute('aria-pressed',b.value===value)
+}
+for(const [value,label] of Object.entries({
+ '#000000':'Siyah / Black','#7738c8':'Mor / Purple','#2563eb':'Mavi / Blue',
+ '#dc2626':'Kırmızı / Red','#f97316':'Turuncu / Orange','#159568':'Yeşil / Green','#e83891':'Pembe / Pink'
+})){
+ const button=document.createElement('button')
+ button.value=value
+ button.title=label
+ button.setAttribute('aria-label',label)
+ button.style.setProperty('--color',value)
+ button.onclick=()=>chooseColor(value)
+ $('colors').append(button)
+}
+$('penColor').oninput=e=>chooseColor(e.target.value)
 function compose(){
  if(!gray)return
  const ctx=ink.getContext('2d')
@@ -196,6 +215,7 @@ function reset(){
  for(const id of ['hd','flip','purple','shadow','transparent'])$(id).checked=false
  $('ai').checked=$('bridge').checked=true
  $('brush').value=6;$('brush').oninput()
+ chooseColor('#000000')
  $('flip').onchange();$('purple').onchange()
  past.length=future.length=0
  preset(0);mount({x:0,y:0,width:original.width,height:original.height})
@@ -228,17 +248,26 @@ $('file').onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target
 window.ondragover=e=>e.preventDefault()
 window.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)load(e.dataTransfer.files[0])}
 $('example').onclick=()=>load()
-function outputCanvas(){
+function outputCanvas(transparent=false){
  if(timer)draw()
- if(!checked('flip'))return ink
+ if(!checked('flip')&&!transparent)return ink
  const c=document.createElement('canvas')
  c.width=w;c.height=h
  const ctx=c.getContext('2d')
- ctx.translate(w,0);ctx.scale(-1,1);ctx.drawImage(ink,0,0)
+ if(checked('flip')){ctx.translate(w,0);ctx.scale(-1,1)}
+ if(transparent){
+  const data=base.getContext('2d').getImageData(0,0,w,h)
+  for(let i=0;i<data.data.length;i+=4)data.data[i+3]=255-data.data[i]
+  const layer=document.createElement('canvas')
+  layer.width=w;layer.height=h
+  layer.getContext('2d').putImageData(data,0,0)
+  ctx.drawImage(layer,0,0)
+  editor.apply(ctx,true)
+ }else ctx.drawImage(ink,0,0)
  return c
 }
-$('save').onclick=()=>InkExport.png(outputCanvas(),checked('transparent'))
-$('svg').onclick=()=>InkExport.svg(outputCanvas())
+$('save').onclick=()=>InkExport.png(outputCanvas(checked('transparent')),checked('transparent'))
+$('svg').onclick=()=>InkExport.svg(outputCanvas(true))
 $('printBtn').onclick=()=>{
  if($('cm').reportValidity())InkExport.print(outputCanvas(),+$('cm').value,$('lang').value)
 }

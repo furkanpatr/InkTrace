@@ -6,7 +6,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
   const history = []
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
   let cursor = 0, mode = 'compare', width = 1, height = 1, size = 8
-  let scale = 1, dx = 0, dy = 0, drag = null
+  let scale = 1, dx = 0, dy = 0, drag = null, color = '#000000'
   frame.style.transformOrigin = 'center'
   overlay.style.touchAction = 'none'
 
@@ -60,9 +60,10 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     return [x, y, Math.round(Math.max(a.x, b.x)) - x, Math.round(Math.max(a.y, b.y)) - y]
   }
 
-  function paint(ctx, edit, live = false) {
+  function paint(ctx, edit, live = false, transparent = false) {
     ctx.save()
     const {kind, path, size} = edit
+    if (transparent && kind !== 'pen') ctx.globalCompositeOperation = 'destination-out'
     if (kind === 'crop' || kind === 'lasso') {
       const selection = new Path2D()
       if (kind === 'crop') selection.rect(...rect(edit.start, edit.last))
@@ -86,7 +87,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     } else {
       ctx.lineWidth = size
       ctx.lineJoin = ctx.lineCap = 'round'
-      ctx.strokeStyle = kind === 'pen' ? '#000' : '#fff'
+      ctx.strokeStyle = kind === 'pen' ? edit.color : '#fff'
       ctx.stroke(path)
     }
     ctx.restore()
@@ -116,7 +117,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     event.preventDefault()
     stage.setPointerCapture(event.pointerId)
     const start = point(event)
-    drag = {id: event.pointerId, kind: mode, size, start, last: start,
+    drag = {id: event.pointerId, kind: mode, size, color, start, last: start,
       x: event.clientX - dx, y: event.clientY - dy, path: new Path2D(), area: 0}
     if (mode === 'pan') {
       stage.style.cursor = 'grabbing'
@@ -190,6 +191,7 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
       cursor = history.length
     },
     brush(px) { if (+px > 0) size = +px },
+    color(value) { color = value },
     reset(w, h) {
       width = overlay.width = w
       height = overlay.height = h
@@ -200,8 +202,8 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     canRedo: () => cursor < history.length,
     undo() { cancel(); if (cursor > 0) { cursor--; onChange() } },
     redo() { cancel(); if (cursor < history.length) { cursor++; onChange() } },
-    apply(ctx) {
-      for (let i = 0; i < cursor; i++) paint(ctx, history[i])
+    apply(ctx, transparent = false) {
+      for (let i = 0; i < cursor; i++) paint(ctx, history[i], false, transparent)
     }
   }
 }
