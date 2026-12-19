@@ -24,7 +24,7 @@ function status(message){
   compare:mode===1?tr('Karşılaştırmak için çizgiyi sürükle.','Drag the divider to compare.'):tr('Düzenlemek için bir araç seç.','Choose a tool to edit.')
  }
  $('status').textContent=message||(busy?tr('Cihazında işleniyor…','Processing on your device…'):
- (checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
+ (checked('lineArt')?tr('Çizim modu','Line art'):checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
 }
 function translate(){
  document.documentElement.lang=$('lang').value
@@ -91,7 +91,7 @@ $('plus').onclick=()=>editor.zoom(1.35)
 $('minus').onclick=()=>editor.zoom(1/1.35)
 $('fit').onclick=()=>editor.fit()
 function snapshot(){
- return {...(beforeCrop||currentView()),region,cm:$('cm').value,edits:editor.edits()}
+ return {...(beforeCrop||currentView()),region,cm:$('cm').value,edits:editor.edits(),lineArt:checked('lineArt')}
 }
 function restoreCrop(from,to){
  to.push(snapshot())
@@ -143,7 +143,7 @@ function draw(){
  if(!gray||busy)return
  const [detail,weight,smooth]=sliders.map(s=>+s.value)
  const mask=renderStencil(gray,w,h,checked('ai')?prediction:null,{
-  detail,weight,smooth,black:$('style').selectedIndex===2,bridge:checked('bridge'),shadow:checked('shadow')
+  detail,weight,smooth,lineArt:checked('lineArt'),black:$('style').selectedIndex===2,bridge:checked('bridge'),shadow:checked('shadow')
  })
  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
  const pixels=new Uint32Array(image.data.buffer)
@@ -154,8 +154,9 @@ function draw(){
 function engine(){
  stopInference()
  clearTimeout(timer)
- $('hd').disabled=!checked('ai')
- busy=checked('ai')&&!prediction
+ $('ai').disabled=checked('lineArt')
+ $('hd').disabled=checked('lineArt')||!checked('ai')
+ busy=!checked('lineArt')&&checked('ai')&&!prediction
  for(const id of ['printBtn','save','svg'])$(id).disabled=busy
  status()
  if(!busy)return draw()
@@ -167,6 +168,7 @@ function engine(){
  catch{fail()}
 }
 $('ai').onchange=()=>{if(gray)engine()}
+$('lineArt').onchange=()=>{if(gray)engine()}
 $('hd').onchange=()=>{prediction=null;if(gray)engine()}
 function update(){
  sliders.forEach((s,i)=>s.previousElementSibling.querySelector('output').value=s.value+(i===1?' px':''))
@@ -197,6 +199,7 @@ function mount(area,state){
  const data=ctx.getImageData(0,0,w,h).data
  gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2])
+ $('lineArt').checked=state?.lineArt??isLineArt(gray,w,h)
  split.value=state?.split??50
  $('cm').value=state?.cm??Math.max(1,Math.min(12,Math.floor(270*w/h)/10))
  layout();editor.reset(w,h)
@@ -208,7 +211,7 @@ function crop(x,y,width,height){
  const previous=snapshot()
  past.push(previous)
  future.length=0
- mount({x:region.x+x,y:region.y+y,width,height},{mode:previous.mode,split:previous.split})
+ mount({x:region.x+x,y:region.y+y,width,height},{mode:previous.mode,split:previous.split,lineArt:previous.lineArt})
 }
 function reset(){
  if(!original)return

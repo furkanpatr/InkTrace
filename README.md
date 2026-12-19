@@ -10,7 +10,7 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 1. Drop a JPEG, PNG or WebP (up to 20 MB). Crop before drawing. Press Crop again or Esc to cancel. Undo restores the previous crop and manual edits. Reset restores the imported image and defaults.
 2. Compare TEED with classic contours by toggling TEED AI. High detail raises the model input limit from 768 to 1536 pixels on the long edge. It uses more memory. The working image is limited to 2400 pixels per side and 4 megapixels.
-3. Adjust line width, detail, smoothing, short gap linking and optional dot shading. Trace around the subject with **Remove background** to clear the surrounding stencil. Use the pen, eraser, undo and redo to refine it. The original photo stays intact.
+3. **Keep fine ink** automatically activates on sparse dark drawings with white backgrounds. It preserves original strokes instead of extracting their edges. Turn it off to use TEED or classic contours. Set smoothing to zero to keep even isolated dots. Adjust line width, detail, smoothing, short gap linking and optional dot shading. Trace around the subject with **Remove background** to clear the surrounding stencil. Use the pen, eraser, undo and redo to refine it. The original photo stays intact.
 4. Mirror if required. Purple is a preview only. Pick a preset or custom pen color. Export your drawing as PNG (white or transparent background) or SVG (vector paths following the pixel grid, not editable centerlines).
 5. Choose a width in centimetres and use **Print / PDF**. Each A4 sheet holds 18 × 27 cm of artwork. Print at 100%, disable headers and footers, and check the scale with a ruler. Align tiles using the marks. Maximum 100 pages. PNG pixel dimensions do not set physical print size.
 

@@ -23,3 +23,4 @@
 !/vendor/ThirdPartyNotices.txt
 !/vendor/teed.onnx
 !/vendor/ort.wasm.min.js
+!/contours.test.cjs
