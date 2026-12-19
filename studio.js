@@ -221,6 +221,7 @@ function draw(){
  const opts=settings(),map=checked('ai')?prediction:null
  if(map&&!opts.lineArt&&checked('isolate')){
   opts.style=activeStyle()
+  opts.protectFaint=checked('clearShadows')
   const key=opts.style+'-'+opts.detail+'-'+opts.smooth
   if(separation?.key!==key||separation.map!==map){
    separation={key,map,mask:photoInk(gray,sourcePixels,w,h,opts.style,opts.detail,map,opts.smooth)}
@@ -231,7 +232,7 @@ function draw(){
  function render(options){
   const result=renderStencil(gray,w,h,map,options)
   if(paper)return result
-  return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'))
+  return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'),sourcePixels)
  }
  const mask=render(opts)
  autoAdded=null

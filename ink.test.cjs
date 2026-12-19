@@ -12,6 +12,48 @@ const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79,
 const tones = {light: [240, 196, 164], medium: [194, 138, 104], deep: [139, 91, 66]}
 const navy = [10, 17, 31], charcoal = [23, 23, 23]
 
+test('trim a one-sided limb outline up to its junction, preserving parallel ink', () => {
+  for(const flip of [false,true]){
+    const mask=new Uint8Array(w*h),gray=new Uint8Array(w*h).fill(160)
+    const at=(x,y)=>y*w+(flip?w-x-1:x)
+    for(let y=5;y<103;y++){
+      for(let x=0;x<9;x++)gray[at(x,y)]=80
+      for(const x of [9,50]){mask[at(x,y)]=1;gray[at(x,y)]=15}
+    }
+    for(let x=9;x<=50;x++)mask[at(x,80)]=1
+    const out=window.cleanPhoto(mask,gray,w,h,'geometry',true,false)
+    assert.equal(out[at(9,25)],0)
+    assert.equal(out[at(9,80)],1)
+    assert.equal(out[at(50,25)],1)
+    assert.equal(mask[at(9,25)],1)
+    for(let y=5;y<103;y++)for(let x=0;x<9;x++)gray[at(x,y)]=160
+    assert.equal(window.cleanPhoto(mask,gray,w,h,'geometry',true,false)[at(9,25)],1)
+  }
+})
+
+test('portrait keeps continuous internal model edges away from dark pigment', () => {
+  const gray=new Uint8Array(w*h).fill(140),pred=new Float32Array(w*h)
+  const photoMask=new Uint8Array(w*h)
+  photoMask.fill(1,10*w+10,10*w+22)
+  pred.fill(.96,55*w+45,55*w+110)
+  const opts={...window.stencilProfiles.portrait,style:'portrait',photoMask,lineArt:false}
+  assert.equal(window.renderStencil(gray,w,h,pred,opts)[55*w+60],0)
+  const out=window.renderStencil(gray,w,h,pred,{...opts,protectFaint:true})
+  assert.equal(window.cleanPhoto(out,gray,w,h,'portrait',true,true)[55*w+60],1)
+})
+
+test('mandala filters coarse edge texture without removing central strokes', () => {
+  const gray=new Uint8Array(w*h).fill(130),mask=new Uint8Array(w*h)
+  for(let y=0;y<30;y++)for(let x=0;x<w;x++){
+    gray[y*w+x]=x%2?20:220
+    if(x%2)mask[y*w+x]=1
+  }
+  mask.fill(1,65*w+30,65*w+130)
+  const out=window.cleanPhoto(mask,gray,w,h,'mandala',true,false)
+  assert.equal(out[5*w+51],0)
+  assert.equal(out[65*w+80],1)
+})
+
 test('suggestions use stroke structure and fall back on flat backgrounds', () => {
   const gray=new Uint8Array(w*h).fill(176)
   assert.equal(window.suggestStyle(gray,w,h),'auto')

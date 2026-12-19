@@ -111,14 +111,81 @@
    return coverage>.26?'animal':'botanical'
   }
 
+  // Track detached stretches of a limb silhouette up to the first branch.
+  function trimSides(out,gray,w,h,r){
+    for(const dir of [1,-1]){
+      const start=dir===1?0:w-1
+      let first=0,last=-1,prev=-1,evidence=0
+      const ends=new Int32Array(h)
+      function finish(){
+        if(last-first+1<Math.max(9,r*2)||evidence<(last-first+1)*.55)return
+        for(let y=first;y<=last;y++){
+          for(let x=0;x<ends[y];x++)out[y*w+start+dir*x]=0
+        }
+      }
+      for(let y=0;y<h;y++){
+        const i=y*w+start
+        let x=0
+        while(x<w*.16&&out[i+dir*x]!==1)x++
+        let end=x
+        while(end<w&&out[i+dir*end]===1)end++
+        let next=end
+        while(next<w&&next-end<r*.55&&!out[i+dir*next])next++
+        const isolated=x<w*.16&&end-x<=Math.max(4,r*.5)&&next-end>=r*.55
+        if(!isolated||Math.abs(x-prev)>3){
+          finish();first=y;last=-1;evidence=0
+        }
+        if(!isolated){first=y+1;prev=-1;continue}
+        last=y;prev=x;ends[y]=end
+        const outside=gray[i+dir*Math.max(0,x-3)]
+        const inside=gray[i+dir*Math.min(w-1,end+2)]
+        if(Math.abs(outside-inside)>14)evidence++
+      }
+      finish()
+    }
+  }
+
+  // In coarse hair, single dark pixels have high local contrast but the
+  // average across several strands lacks a continuous ink valley.
+  function filterTexture(out,gray,w,h,r,rgba){
+    const blur=box(gray,w,h,3)
+    const residual=Uint8Array.from(gray,(v,i)=>Math.abs(v-blur[i]))
+    const texture=box(residual,w,h,Math.max(4,Math.round(r*.35)))
+    if(!texture.some(value=>value>=24))return null
+    const ref=background(blur,w,h,Math.max(5,Math.round(r*.52)))
+    const warmth=rgba&&box(Int16Array.from(gray,(_,i)=>rgba[4*i]-rgba[4*i+2]),w,h,2)
+    const surrounding=warmth&&box(warmth,w,h,Math.max(6,Math.round(r*.5)))
+    const pigmentTone=warmth&&Uint8Array.from(blur,(v,i)=>Math.max(0,Math.min(255,v+warmth[i])))
+    const field=pigmentTone&&box(pigmentTone,w,h,Math.max(6,Math.round(r*.55)))
+    const nearby=box(out,w,h,Math.max(3,Math.round(r*.24)))
+    for(let i=0;i<out.length;i++){
+      if(texture[i]<24||out[i]===2)continue
+      const x=i%w,y=Math.floor(i/w)
+      if(x>w*.23&&x<w*.77&&y>h*.23&&y<h*.77)continue
+      const valley=ref[i]-blur[i]
+      const pigment=warmth&&warmth[i]<19&&surrounding[i]-warmth[i]>7&&valley>4
+      const ridge=warmth&&warmth[i]<24&&field[i]-pigmentTone[i]>texture[i]*.41
+      if(ridge&&nearby[i]>0)out[i]=1
+      else if(texture[i]<33)continue
+      else if(valley<texture[i]*.49&&!pigment)out[i]=0
+      else if(nearby[i]>.08&&pigment)out[i]=1
+    }
+    return texture
+  }
+
   // Reject unsupported marks as whole components to avoid cutting through
   // connected veins. Broad, smooth shadows lack a two-sided dark ridge.
-  window.cleanPhoto=function(mask,gray,w,h,style,removeBackground,reduceShadows){
+  window.cleanPhoto=function(mask,gray,w,h,style,removeBackground,reduceShadows,rgba){
    if(!removeBackground&&!reduceShadows)return mask
    const size=Math.min(w,h),r=Math.max(5,Math.round(size*.06))
-   const density=removeBackground?box(mask,w,h,r):null
    const local=reduceShadows?background(gray,w,h,Math.max(3,Math.round(size*.025))):null
    const out=mask.slice(),queue=new Int32Array(mask.length)
+   let texture
+   if(removeBackground&&size>=32){
+     if(style==='mandala')texture=filterTexture(out,gray,w,h,r,rgba)
+     if(['geometry','botanical','animal','portrait'].includes(style))trimSides(out,gray,w,h,r)
+   }
+   const density=removeBackground?box(out,w,h,r):null
    const dotted=style==='dotwork'
    // Ignore isolated side clutter only if the subject is denser elsewhere.
    let maxDensity=0
@@ -146,8 +213,10 @@
      const accent=(style==='fine'||style==='script')&&end<r*3&&maxX-minX<r&&maxY-minY<r
      const stray=removeBackground&&!accent&&outer&&peak<maxDensity*.75&&
        (sparse||side&&!dotted&&(vertical||peak<maxDensity*.4))
-     const shade=reduceShadows&&!dotted&&anchors<end*.04&&end<r*9
-     if(stray||shade)for(let j=0;j<end;j++)out[queue[j]]=0
+     const facial=style==='portrait'&&minX>w*.18&&maxX<w*.82&&end>=r*.65
+     const lint=texture&&texture[i]>=24&&outer&&end<r*8
+     const shade=reduceShadows&&!dotted&&!facial&&anchors<end*.04&&end<r*9
+     if(stray||shade||lint)for(let j=0;j<end;j++)out[queue[j]]=0
    }
    for(let i=0;i<out.length;i++)if(out[i]===3)out[i]=1
    return out
