@@ -67,6 +67,7 @@ function activate(name,i=2){
  $('brushBox').hidden=!['pen','eraser'].includes(name)
  $('colors').hidden=name!=='pen'
  show(i);status()
+ if(name!=='compare')stage.scrollIntoView({block:'nearest'})
 }
 tabs.forEach((b,n)=>b.onclick=()=>activate('compare',n))
 function currentView(){
