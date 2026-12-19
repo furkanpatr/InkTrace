@@ -117,7 +117,9 @@
       return out
     }
     const soft=box(signal,w,h,1)
-    const radius=Math.max(5,Math.min(22,Math.round(size*.035)))
+    const accent={portrait:.39,animal:.36,botanical:.32}[style]
+    // Include both shoulders of small strokes after the 3x3 smoothing pass.
+    const radius=Math.max(accent?7:5,Math.min(22,Math.round(size*.035)))
     const ref=background(soft,w,h,radius)
     const raw=background(signal,w,h,radius)
     const textured=['mandala','animal','portrait','botanical'].includes(style)
@@ -134,11 +136,11 @@
     for(let i=0;i<n;i++){
       const v=textured ? .26*signal[i]+.74*soft[i]:.8*signal[i]+.2*soft[i]
       const delta=ref[i]-v
-      const threshold=(textured ? .235:.275)-bias*.36-adjustment(i)+extraNoiseFilter
+      const threshold=(accent || (textured ? .235:.275))-bias*.36-adjustment(i)+extraNoiseFilter
       if(style==='mandala'&&(rgba[4*i]-rgba[4*i+2]>39||ref[i]<mandalaFloor))continue
       if(raw[i]-signal[i]<Math.max(9,raw[i]*.12))continue
       // Discard the bright-to-dark shoulder at an outer silhouette.
-      if(delta>12 && (style==='fine'||style==='geometry'||style==='animal')){
+      if(delta>12 && (style==='fine'||style==='geometry'||accent)){
         const x=i%w,r=Math.max(4,Math.round(w*.15))
         const left=x<r&&signal[i-x]<v+10,right=x>=w-r&&signal[i+w-1-x]<v+10
         if(left||right){
@@ -151,6 +153,17 @@
         }
       }
       if(delta>Math.max(12,ref[i]*threshold))out[i]=1
+    }
+    if(accent){
+      clean(out,w,h,9)
+      // Reject isolated texture outside the design, keeping sharp hairlines.
+      const field=box(out,w,h,Math.max(9,Math.round(size*.10)))
+      const support=box(out,w,h,1)
+      for(let i=0;i<n;i++){
+        const sharp=soft[i]-signal[i]>22
+        if(!sharp && (field[i]<.05 || support[i]<.72))out[i]=0
+      }
+      return clean(out,w,h,4)
     }
     return clean(out,w,h,style==='fine'?2:style==='script'?7:6,false)
   }

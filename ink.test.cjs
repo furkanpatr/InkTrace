@@ -4,9 +4,11 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 global.window = {}
 require('./photo-ink.js')
+require('./contours.js')
 
 const w = 160, h = 120
-const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79}
+const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79,
+  portrait: 75, animal: 82, botanical: 78}
 const tones = {light: [240, 196, 164], medium: [194, 138, 104], deep: [139, 91, 66]}
 const navy = [10, 17, 31], charcoal = [23, 23, 23]
 
@@ -34,7 +36,7 @@ function fixture(skin, shaded = true) {
     assert.ok(result.every(p => p === 0 || p === 1), 'expected binary mask')
     return result
   }
-  return {rect, render}
+  return {rect, render, gray}
 }
 
 function coverage(mask, x, y, width, height) {
@@ -79,6 +81,27 @@ for (const [name, skin] of Object.entries(tones)) {
       assert.equal(coverage(mask, x+5, 58, 10, 5), 0, 'merged marks')
     }
     assert.ok(coverage(mask, 0, 0, w, 45) < .01, 'false dots in shadow')
+  })
+}
+
+for (const style of ['portrait','animal','botanical']) {
+  test(style + ' preserves ink with weak model response and drops distant outlines', () => {
+    const f = fixture(tones.medium)
+    f.rect(58, 35, 7, 43, navy)
+    f.rect(70, 35, 1, 43, charcoal)
+    const photoMask = f.render(style)
+    const prediction = new Float32Array(w*h)
+    for (let y=20; y<90; y++) prediction[y*w+130]=1
+    const opts = {...window.stencilProfiles[style], lineArt:false, style}
+    const plain = window.renderStencil(f.gray,w,h,prediction,opts)
+    const result = window.renderStencil(f.gray,w,h,prediction,{...opts,photoMask})
+    assert.ok(coverage(plain,130,25,1,55)>.9)
+    assert.equal(coverage(result,125,25,10,55),0)
+    assert.ok(coverage(result,60,38,3,35)>.95)
+    assert.ok(coverage(result,70,38,1,35)>.95)
+    assert.equal(coverage(result,66,38,3,35),0)
+    assert.deepEqual(window.renderStencil(f.gray,w,h,prediction,
+      {...opts,photoMask:new Uint8Array(w*h)}),plain)
   })
 }
 

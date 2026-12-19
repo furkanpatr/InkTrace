@@ -427,6 +427,24 @@
   }
 
   function combineInk(edges,mask,w,h,style,mag){
+    if(['portrait','animal','botanical'].includes(style)){
+      // Retain dark accents even when the model only sees their boundaries.
+      // Require nearby pigment for model contours on shaded skin.
+      if(!mask.includes(1))return
+      const scale=style==='portrait' ? .079 : .039
+      const r=Math.max(6,Math.min(32,Math.round(Math.min(w,h)*scale)))
+      for(let i=0;i<edges.length;i++){
+        if(mask[i]){edges[i]=2;continue}
+        if(edges[i]<2)continue
+        const x=i%w,left=Math.min(x,r),right=Math.min(w-x-1,r)
+        let count=0
+        for(let row=i-Math.min(Math.floor(i/w),r)*w;row<=i+r*w&&row<edges.length&&count<5;row+=w){
+          for(let j=row-left;j<=row+right;j++)count+=mask[j]
+        }
+        if(count<5)edges[i]=0
+      }
+      return
+    }
     const solid=style==='blackwork'||style==='tribal'
     const strokes=style==='fine'||style==='script'||style==='geometry'||style==='mandala'
     if(style==='geometry')thin(mask,w,h)
