@@ -16,7 +16,18 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
 
+## Style and repair
+
+Choose a **Tattoo style** as a starting point. Fine line, portrait, botanical and animal presets pick up fainter strokes. Geometric prioritizes straight edges. Blackwork and tribal limit linking to preserve negative space. Mandala, lettering and dotwork keep isolated dots. **Keep dots** is available in fine ink mode. Dotwork starts with automatic linking off.
+
+- **Repair strength** considers straight gaps of up to 1, 3 or 5 pixels for light, balanced or strong. Light disables curve completion. Check intentional openings when using strong.
+- **Mark possible gaps** circles nearby facing tips in red. It works best on thin lines and may miss openings or flag deliberate gaps.
+- **Highlight repairs** shows added ink in green. Neither overlay appears in downloads or prints.
+- To fix just one area, turn off automatic linking, select **Repair area** and drag a rectangle around the gap. Only compatible pixels inside the selection are added. Use Undo and Redo to compare.
+
 ## Development
+
+`node style-cases.cjs` reports three synthetic checks per style for ten styles. The test suite repeats the probes on rotated inputs. These checks measure ink and blank pixels at selected coordinates, not tattoo photo accuracy.
 
 Use Node.js 22 or 24 and installed Chrome. Run `npm ci` then `npm test`. Set `BROWSER_CHANNEL=msedge` to use Edge. The browser tests run offline and cover import, responsive layout, drawing, export, A4 PDF page count and fallback when workers fail. They do not validate physical output.
 

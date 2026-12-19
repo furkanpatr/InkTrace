@@ -16,7 +16,18 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
+## Tarz ve onarım
+
+**Dövme tarzı** listesinden bir başlangıç ayarı seç. İnce çizgi, portre, botanik ve hayvan profilleri soluk çizgilere daha duyarlıdır. Geometrik profil düz hatlara öncelik verir. Blackwork ve tribal beyaz kanalları korumak için daha az bağlantı yapar. Mandala, yazı ve dotwork tek noktaları korur. **Noktaları koru** seçeneği ince çizgi modunda görünür. Dotwork profilinde otomatik bağlantı kapalıdır.
+
+- **Onarım gücü** düz hatlarda hafif, dengeli ve güçlü için sırasıyla 1, 3 ve 5 piksele kadar boşlukları değerlendirir. Hafif ayarda kavis tamamlama devre dışıdır. Güçlü ayarı bilerek bırakılmış boşluklarda dikkatli kullan.
+- **Olası kopuklukları işaretle** birbirine bakan uçları kırmızı halkalarla gösterir. Bu kontrol ince çizgilerde daha güvenilirdir. Kırmızı halka eksikliği, tüm hatların kapandığını göstermez.
+- **Onarımları göster** eklenen çizgileri yeşille vurgular. Renkli işaretler indirme ve baskıya girmez.
+- Sadece tek bir alanı düzeltmek için otomatik bağlamayı kapat, **Bölgesel onar** aracını seç ve boşluğun çevresinde dikdörtgen çiz. Yalnızca seçimin içindeki uygun uçlar bağlanır. Geri ve İleri ile değişikliği denetle.
+
 ## Testler ve lisans
+
+`node style-cases.cjs` on tarzın sentetik çizgi testlerini özetler. Her örnekte hedef noktalar, çizgiler veya boşluklar için üç kontrol vardır. Aynı kontroller 90 derece döndürülmüş girdilerle de çalışır. Bu ölçümler gerçek dövme fotoğraflarında başarı oranı vermez.
 
 Node.js 22 veya 24 ve Chrome kurulu bir bilgisayarda önce `npm ci`, ardından `npm test` çalıştır. Edge için BROWSER_CHANNEL ortam değişkenini msedge yap. Testler gerçek yazıcı çıktısını doğrulamaz.
 

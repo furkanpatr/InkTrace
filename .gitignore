@@ -24,3 +24,5 @@
 !/vendor/teed.onnx
 !/vendor/ort.wasm.min.js
 !/contours.test.cjs
+!/style-cases.cjs
+!/style-cases.test.cjs

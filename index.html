@@ -40,6 +40,16 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #colors button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
 #colors label{margin:0;font-size:13px}
 #penColor{width:40px;height:32px;vertical-align:middle;cursor:pointer;background:transparent;border:0}
+#inspection{position:absolute;inset:0;pointer-events:none}
+.repairPanel{margin-top:16px;padding:13px;background:#161818;border:1px solid #393a39;border-radius:12px}
+.repairPanel label{margin:8px 0;font-size:14px}
+.repairPanel select{width:auto;max-width:53%;padding:7px}
+.repairPanel label:first-child{margin-top:0}
+.repairPanel label:last-child{margin-bottom:0}
+#review{color:#ddd;font-size:13px;line-height:1.6;text-align:center;padding:8px}
+.red{color:#ff8686}.teal{color:#67dfc5}
+.checks label:has(:disabled){opacity:.65}
+@media(max-height:790px){article{position:static}}
 </style>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="violet" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".64" intercept=".36"/><feFuncG type="linear" slope=".85" intercept=".15"/><feFuncB type="linear" slope=".36" intercept=".64"/></feComponentTransfer></filter></svg>
@@ -47,9 +57,11 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <main><nav><div><h1><span data-en="Stencil studio">Stencil atölyesi</span></h1><div id="meta"></div></div><button class="orange" id="upload"><span data-en="＋ Choose photo">＋ Fotoğraf seç</span></button><input type="file" accept="image/jpeg,image/png,image/webp" hidden id="file"></nav>
 <div><article>
 <div class="tabs"><button><span data-en="Original">Orijinal</span></button><button aria-pressed="true"><span data-en="Compare">Karşılaştır</span></button><button><span data-en="Stencil">Stencil</span></button></div>
-<div id="stage"><div id="frame"><canvas id="ink"></canvas><canvas id="photo"></canvas><input type="range" min="0" max="100" value="50" id="split"><div id="divider"></div><canvas id="overlay"></canvas></div></div>
+<div id="stage"><div id="frame"><canvas id="ink"></canvas><canvas id="inspection" hidden></canvas><canvas id="photo"></canvas><input type="range" min="0" max="100" value="50" id="split"><div id="divider"></div><canvas id="overlay"></canvas></div></div>
+<div id="review" hidden aria-live="polite"></div>
 <div class="tools">
 <button data-tool="pan"><span data-en="Pan">Taşı</span></button><button data-tool="crop"><span data-en="Crop">Kırp</span></button><button data-tool="lasso"><span data-en="Remove background">Arka planı sil</span></button><button data-tool="pen"><span data-en="Pen">Kalem</span></button><button data-tool="eraser"><span data-en="Eraser">Silgi</span></button>
+<button data-tool="repair"><span data-en="Repair area">Bölgesel onar</span></button>
 <button id="undo"><span data-en="↶ Undo">↶ Geri</span></button><button id="redo"><span data-en="↷ Redo">↷ İleri</span></button>
 </div>
 <div class="view"><button id="minus" aria-label="Uzaklaştır / Zoom out">−</button><button id="fit"><span data-en="Fit">Sığdır</span></button><button id="plus" aria-label="Yakınlaştır / Zoom in">＋</button><label id="brushBox" hidden><span data-en="Brush">Fırça</span> <input id="brush" type="range" min="1" max="80" value="6"> <output id="brushSize">6 px</output></label></div>
@@ -57,21 +69,41 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 <div role="status" id="status"></div></article>
 <aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
 <div class="checks"><label><input type="checkbox" id="ai" checked> TEED AI</label><label><input type="checkbox" id="hd"> <span data-en="High detail">Yüksek detay</span></label></div>
-<label for="style"><span data-en="Style">Stil</span></label><select id="style"><option data-en="Fine line">İnce çizgi</option><option data-en="Bold outline">Kalın kontur</option><option>Blackwork</option></select>
+<label for="style"><span data-en="Tattoo style">Dövme tarzı</span></label><select id="style">
+<option value="auto" data-en="Standard">Standart</option>
+<option value="bold" data-en="Bold outline">Kalın kontur</option>
+<option value="blackwork">Blackwork</option>
+<option value="fine" data-en="Fine line">İnce çizgi</option>
+<option value="portrait" data-en="Portrait">Portre</option>
+<option value="mandala">Mandala</option>
+<option value="geometry" data-en="Geometric">Geometrik</option>
+<option value="script" data-en="Lettering">Yazı ve imza</option>
+<option value="botanical" data-en="Botanical">Çiçek ve botanik</option>
+<option value="animal" data-en="Animal">Hayvan figürü</option>
+<option value="tribal">Tribal</option>
+<option value="dotwork">Dotwork</option></select>
 <label for="detail"><span data-en="Detail">Detay</span> <output></output></label><input id="detail" type="range" value="60">
 <label for="weight"><span data-en="Line width">Çizgi kalınlığı</span> <output></output></label><input id="weight" type="range" min="1" max="6" value="1">
 <label for="smooth"><span data-en="Smoothing">Pürüz azaltma</span> <output></output></label><input id="smooth" type="range" max="5" value="2">
 <div class="checks">
 <label><input type="checkbox" id="lineArt"> <span data-en="Keep fine ink">İnce çizgileri koru</span></label>
-<label><input type="checkbox" id="bridge" checked> <span data-en="Link gaps">Kopukları bağla</span></label>
-<label id="curveSetting" hidden><input type="checkbox" id="curves" checked> <span data-en="Complete curves">Kavisleri tamamla</span></label>
+<label id="dotSetting"><input type="checkbox" id="preserveDots"> <span data-en="Keep dots">Noktaları koru</span></label>
 <label><input type="checkbox" id="shadow"> <span data-en="Dot shading">Noktalı gölge</span></label>
 <label><input type="checkbox" id="flip"> <span data-en="Mirror">Yatay aynala</span></label>
 <label><input type="checkbox" id="purple"> <span data-en="Purple preview">Mor önizleme</span></label>
+</div>
+<div class="repairPanel">
+<label class="row"><span data-en="Repair strength">Onarım gücü</span><select id="strength">
+<option value="light" data-en="Light">Hafif</option><option value="balanced" selected data-en="Balanced">Dengeli</option><option value="strong" data-en="Strong">Güçlü</option>
+</select></label>
+<label><input type="checkbox" id="bridge" checked> <span data-en="Link gaps automatically">Kopukları otomatik bağla</span></label>
+<label id="curveSetting" hidden><input type="checkbox" id="curves" checked> <span data-en="Complete curves">Kavisleri tamamla</span></label>
+<label class="red"><input type="checkbox" id="detect"> <span data-en="Mark possible gaps">Olası kopuklukları işaretle</span></label>
+<label class="teal"><input type="checkbox" id="preview"> <span data-en="Highlight repairs">Onarımları göster</span></label>
 </div><hr>
 <label class="row"><span data-en="Print width (cm)">Baskı eni (cm)</span><input id="cm" type="number" min="1" max="180" step="0.1" required value="12"></label>
 <div id="size"></div>
 <label><input type="checkbox" id="transparent"> <span data-en="Transparent PNG">Şeffaf PNG</span></label>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js?v=4"></script><script src="editor.js?v=2"></script><script src="export.js?v=2"></script><script src="studio.js?v=4"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="contours.js?v=5"></script><script src="editor.js?v=5"></script><script src="export.js?v=2"></script><script src="studio.js?v=5"></script></body></html>

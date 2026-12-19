@@ -121,3 +121,26 @@ test('curve completion leaves two separated straight lines open',()=>{
   const m=render('classic',[[5,21,14],[30,49,14]])
   assert.equal(connected(m,index(12,14),index(38,14)),false)
 })
+
+test('repair strength sets distinct limits and leaves the input unchanged',()=>{
+  for(const [strength,limit] of [['light',1],['balanced',3],['strong',5]]){
+    for(let gap=1;gap<=6;gap++){
+      const src=new Uint8Array(width*height)
+      src.fill(1,index(8,18),index(20,18))
+      src.fill(1,index(20+gap,18),index(52,18))
+      const original=src.slice()
+      const result=window.repairMask(src,width,height,strength,false)
+      assert.equal(window.findGaps(src,width,height).length,1)
+      assert.equal(window.findGaps(result,width,height).length,gap<=limit?0:1)
+      assert.deepEqual(original,src)
+    }
+  }
+})
+
+test('isolated dots and parallel strokes are not flagged as facing gaps',()=>{
+  const src=new Uint8Array(width*height)
+  src.fill(1,index(8,12),index(46,12))
+  src.fill(1,index(8,15),index(46,15))
+  for(let x=8;x<50;x+=3)src[index(x,25)]=1
+  assert.deepEqual(window.findGaps(src,width,height),[])
+})

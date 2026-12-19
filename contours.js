@@ -82,6 +82,23 @@
   }
   window.isLineArt=isLineArt
 
+  const defaults={detail:60,weight:1,smooth:2,bridge:true,curves:true,
+    strength:'balanced',preserveDots:false,black:false,shadow:false}
+  window.stencilProfiles={
+    auto:defaults,
+    bold:{...defaults,detail:45,weight:3,smooth:3},
+    fine:{...defaults,detail:79,smooth:1,strength:'light',curves:false},
+    portrait:{...defaults,detail:75,smooth:1,strength:'light',curves:false},
+    mandala:{...defaults,detail:67,preserveDots:true},
+    geometry:{...defaults,detail:64,curves:false},
+    script:{...defaults,detail:74,preserveDots:true,strength:'light',curves:false},
+    botanical:{...defaults,detail:78,smooth:1},
+    animal:{...defaults,detail:82,smooth:1,curves:false,strength:'light'},
+    blackwork:{...defaults,detail:50,black:true,bridge:false,curves:false},
+    tribal:{...defaults,detail:62,black:true,strength:'light',curves:false},
+    dotwork:{...defaults,detail:77,bridge:false,curves:false,preserveDots:true}
+  }
+
   function extractInk(gray,w,h,edges,queue,detail,smooth){
     const cutoff=85+detail*1.35
     const min=1+Math.ceil(smooth/2)
@@ -274,7 +291,8 @@
     }
   }
 
-  function bridgeGaps(edges,w,h,offsets,mag,low,lineArt) {
+  function bridgeGaps(edges,w,h,offsets,mag,low,lineArt,strength) {
+    const reach=strength==='light'?2:strength==='strong'?6:4
     // Estimate the tangent over a few pixels, not just the last staircase step.
     function tangent(i) {
       let p=i,previous=-1
@@ -301,7 +319,7 @@
       const a=tangent(i)
       if(!a)continue
       let best=0,route
-      for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+      for(let dy=-reach;dy<=reach;dy++)for(let dx=-reach;dx<=reach;dx++){
         const steps=Math.max(Math.abs(dx),Math.abs(dy))
         if(steps<2||x+dx<1||x+dx>=w-1||y+dy<1||y+dy>=h-1)continue
         const j=i+dy*w+dx
@@ -328,12 +346,59 @@
           path.push(k)
         }
         if(!clear)continue
-        if(steps===4 && (Math.min(forward,back)<.95 || (!lineArt&&!support)))continue
+        if(steps>=4 && (Math.min(forward,back)<.95 || (!lineArt&&!support&&strength!=='strong')))continue
+        if(steps>4 && Math.min(forward,back)<.98)continue
         const score=forward+back-.12*length+.04*support
         if(score>best){best=score;route=path}
       }
       if(route)for(const k of route)edges[k]=2
     }
+  }
+
+  // Operate on a copy so a drag never mutates the source image or the undo history.
+  window.repairMask = function(mask,w,h,strength,curves){
+    const m=mask.map(v=>v?2:0)
+    const offsets=[-w-1,-w,-w+1,-1,1,w-1,w,w+1]
+    bridgeGaps(m,w,h,offsets,null,0,true,strength)
+    if(curves&&strength!=='light')completeCurves(m,w,h,offsets)
+    return m
+  }
+
+  // Flag likely interruptions, including gaps too wide to close automatically.
+  // Require two stroke ends, facing each other, with a clear intervening path.
+  window.findGaps = function(mask,w,h){
+    const m=mask.map(v=>v?2:0)
+    const tips=new Map(),pairs=[],used=new Set()
+    for(let i=w;i<m.length-w;i++){
+      if(!m[i])continue
+      const a=traceTip(i,m,w)
+      if(a&&a.count>=2)tips.set(i,a)
+    }
+    for(const a of tips.values()){
+      if(used.has(a.i))continue
+      let best,score=0
+      for(let y=a.y;y<=Math.min(h-2,a.y+12);y++){
+        for(let x=Math.max(1,a.x-12);x<=Math.min(w-2,a.x+12);x++){
+          const j=y*w+x
+          if(j<=a.i||!m[j]||used.has(j))continue
+          const b=tips.get(j)
+          if(!b)continue
+          const dx=x-a.x,dy=y-a.y,L=Math.hypot(dx,dy)
+          if(L<2||L>12)continue
+          const f=(a.u*dx+a.v*dy)/L,g=-(b.u*dx+b.v*dy)/L
+          if(Math.min(f,g)<.64)continue
+          const n=Math.max(Math.abs(dx),Math.abs(dy))
+          let s=f+g-.07*L
+          for(let k=1;k<n;k++)if(m[a.i+Math.round(dx*k/n)+w*Math.round(dy*k/n)]){s=0;break}
+          if(s>score){score=s;best=b}
+        }
+      }
+      if(best){
+        used.add(best.i)
+        pairs.push({x:(a.x+best.x)/2,y:(a.y+best.y)/2,r:Math.hypot(a.x-best.x,a.y-best.y)/2+3})
+      }
+    }
+    return pairs
   }
 
   window.renderStencil = function(gray, w, h, prediction, options) {
@@ -349,7 +414,7 @@
     edges.fill(0)
     const offsets = [-w-1,-w,-w+1,-1,1,w-1,w,w+1]
     if(lineArt){
-      extractInk(gray,w,h,edges,queue,detail,smooth)
+      extractInk(gray,w,h,edges,queue,detail,options.preserveDots?0:smooth)
     }else{
       for (let y = 1; y < h-1; y++) for (let x = 1; x < w-1; x++) {
         const i = y*w+x
@@ -379,9 +444,9 @@
       }
       centerStrokes(gray,w,h,edges,direction,steps)
     }
-    if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt)
+    if (bridge) bridgeGaps(edges,w,h,offsets,mag,low,lineArt,options.strength)
 
-    if(lineArt&&bridge&&options.curves!==false)completeCurves(edges,w,h,offsets)
+    if(lineArt&&bridge&&options.curves!==false&&options.strength!=='light')completeCurves(edges,w,h,offsets)
     const out = new Uint8Array(n)
     const start = -Math.floor(weight/2), stop = start+Number(weight)
     const tone = lineArt || prediction ? gray : work.blur

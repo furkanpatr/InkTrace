@@ -1,7 +1,7 @@
 'use strict'
 
 // Keep paths in source pixels so changes to the underlying stencil can be replayed.
-window.createEditor = function createEditor({frame, stage, overlay, onCrop, onChange}) {
+window.createEditor = function createEditor({frame, stage, overlay, onCrop, onRepair, onChange}) {
   const preview = overlay.getContext('2d')
   const history = []
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
@@ -63,10 +63,13 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
   function paint(ctx, edit, live = false, transparent = false) {
     ctx.save()
     const {kind, path, size} = edit
-    if (transparent && kind !== 'pen') ctx.globalCompositeOperation = 'destination-out'
-    if (kind === 'crop' || kind === 'lasso') {
+    if (transparent && (kind === 'eraser' || kind === 'lasso')) ctx.globalCompositeOperation = 'destination-out'
+    if (kind === 'repair' && !live) {
+      ctx.fillStyle = '#000'
+      for (const i of edit.indices) ctx.fillRect(i % width, Math.floor(i / width), 1, 1)
+    } else if (kind === 'crop' || kind === 'repair' || kind === 'lasso') {
       const selection = new Path2D()
-      if (kind === 'crop') selection.rect(...rect(edit.start, edit.last))
+      if (kind !== 'lasso') selection.rect(...rect(edit.start, edit.last))
       else {
         selection.addPath(path)
         selection.closePath()
@@ -152,17 +155,22 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
     const edit = drag
     cancel()
     if (edit.kind === 'pan') return
-    if (edit.kind === 'crop') {
+    if (edit.kind === 'crop' || edit.kind === 'repair') {
       const [x, y, w, h] = rect(edit.start, edit.last)
-      if (w >= 2 && h >= 2) onCrop(x, y, w, h)
+      if (edit.kind === 'repair') {
+        if (w && h) onRepair(x, y, w, h)
+      } else if (w >= 2 && h >= 2) onCrop(x, y, w, h)
       return
     }
     if (edit.kind === 'lasso' && Math.abs(edit.area) < 8) return
+    commit(edit)
+  })
+  function commit(edit) {
     history.length = cursor
     history.push(edit)
     cursor++
     onChange(true)
-  })
+  }
   for (const name of ['pointercancel', 'lostpointercapture']) {
     stage.addEventListener(name, event => {
       if (drag && drag.id === event.pointerId) cancel()
@@ -185,6 +193,9 @@ window.createEditor = function createEditor({frame, stage, overlay, onCrop, onCh
       transform()
     },
     edits: () => history.slice(0, cursor),
+    addRepair(indices) {
+      if (indices.length) commit({kind: 'repair', indices: new Uint32Array(indices)})
+    },
     restoreEdits(edits) {
       history.length = 0
       for (const edit of edits) history.push(edit)

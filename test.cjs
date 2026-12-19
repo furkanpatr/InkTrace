@@ -145,8 +145,54 @@ const path = require('node:path')
   await page.setInputFiles('#file',{name:'bad.png',mimeType:'image/png',buffer:Buffer.from('invalid')})
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('açılamadı'))
   assert(first===await image())
+  const lines=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=160;c.height=100
+   const ctx=c.getContext('2d')
+   ctx.fillStyle='white';ctx.fillRect(0,0,160,100)
+   ctx.fillStyle='black'
+   for(const y of [20,70]){
+    ctx.fillRect(10,y,40,1);ctx.fillRect(54,y,50,1)
+   }
+   ctx.fillRect(140,10,1,1)
+   return c.toDataURL().split(',')[1]
+  })
+  await page.setInputFiles('#file',{name:'lines.png',mimeType:'image/png',buffer:Buffer.from(lines,'base64')})
+  await page.waitForFunction(()=>w===160&&!busy)
+  for(const name of ['fine','portrait','mandala','geometry','script','botanical','animal','blackwork','tribal','dotwork']){
+   await page.selectOption('#style',name)
+   assert(await page.evaluate(id=>{
+    const p=stencilProfiles[id],o=settings()
+    return Object.keys(p).every(key=>p[key]===o[key])
+   },name),name)
+  }
+  const pixel=(x,y)=>page.evaluate(([x,y])=>outputCanvas().getContext('2d').getImageData(x,y,1,1).data[0],[x,y])
+  assert.equal(await pixel(140,10),0)
+  await page.uncheck('#preserveDots')
+  assert.equal(await pixel(140,10),255)
+  await page.selectOption('#style','geometry')
+  await page.uncheck('#bridge')
+  await page.selectOption('#strength','strong')
+  const unlinked=await image()
+  await page.check('#detect');await page.check('#preview')
+  assert.equal(await image(),unlinked)
+  assert.match(await page.innerText('#review'),/kopukluk · 2/)
+  await page.check('#flip')
+  await stroke('repair',[[.56,.10],[.8,.32]])
+  assert.equal(await pixel(107,20),0)
+  assert.equal(await pixel(107,70),255)
+  assert.match(await page.innerText('#review'),/4 px.*kopukluk · 1/)
+  await page.click('#undo');assert.equal(await pixel(107,20),255)
+  await page.click('#redo');assert.equal(await pixel(107,20),0)
+  await page.check('#bridge')
+  assert.equal(await pixel(107,70),0)
+  assert.match(await page.innerText('#review'),/8 px.*kopukluk · 0/)
+  const repaired=await image()
+  assert((await download('#save')).equals(Buffer.from(repaired.split(',')[1],'base64')))
+  await page.uncheck('#detect');await page.uncheck('#preview')
+  assert.equal(await image(),repaired)
+  console.log('Profiles, dot preservation, gap detection, mirrored local repair, clean export OK')
   await page.setInputFiles('#file',path.join(__dirname,'chelsea.png'))
-  await page.waitForFunction(()=>!sample&&!busy)
+  await page.waitForFunction(()=>!sample&&w===451&&!busy)
   const large=await page.evaluate(()=>{
    const c=document.createElement('canvas');c.width=1600;c.height=1064
    c.getContext('2d').drawImage(photo,0,0,1600,1064)

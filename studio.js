@@ -10,13 +10,14 @@ const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
 let region, beforeCrop
 const past=[], future=[]
-const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onChange(newEdit){
+const editor=createEditor({frame,stage,overlay:$('overlay'),onCrop:crop,onRepair:repairArea,onChange(newEdit){
  if(newEdit)future.length=0
  compose()
 }})
 function status(message){
  const hints={
   pan:tr('Yakınlaştırıp sürükle.','Zoom in and drag.'),
+  repair:tr('Onarılacak bölgeyi sürükleyerek seç. Yalnız bu alan için otomatik bağlamayı kapat.','Drag over a gap. Disable automatic linking to repair only the selection.'),
   crop:tr('Alanı çiz. İptal için tekrar Kırp’a bas veya Esc kullan.','Drag a rectangle. Press Crop again or Esc to cancel.'),
   lasso:tr('Dövmenin çevresini çiz. Dışarıdaki çizgiler silinir.','Trace around the tattoo to erase everything outside.'),
   pen:tr('Çizgi eklemek için sürükle.','Drag to add lines.'),
@@ -34,7 +35,7 @@ function translate(){
   el.textContent=tr(el.dataset.tr,el.dataset.en)
  })
  split.setAttribute('aria-label',tr('Orijinal fotoğraf yüzdesi','Original photo percentage'))
- info();status();layout()
+ info();status();layout();if(gray&&!busy)inspect()
 }
 $('lang').onchange=translate
 function info(){
@@ -135,17 +136,82 @@ function compose(){
  const ctx=ink.getContext('2d')
  ctx.drawImage(base,0,0)
  editor.apply(ctx)
+ inspect()
  $('undo').disabled=!editor.canUndo()&&!past.length
  $('redo').disabled=!editor.canRedo()&&!future.length
+}
+function settings(){
+ const [detail,weight,smooth]=sliders.map(s=>+s.value)
+ return {detail,weight,smooth,lineArt:checked('lineArt'),black:stencilProfiles[$('style').value].black,
+  bridge:checked('bridge'),curves:checked('curves'),shadow:checked('shadow'),
+  preserveDots:checked('preserveDots'),strength:$('strength').value}
+}
+function inkMask(x,y,width,height){
+ const data=ink.getContext('2d').getImageData(x,y,width,height).data
+ const mask=new Uint8Array(width*height)
+ for(let i=0;i<mask.length;i++)mask[i]=Math.min(data[i*4],data[i*4+1],data[i*4+2])<160?1:0
+ return mask
+}
+function repairArea(x,y,width,height){
+ if(!gray||busy)return
+ if(timer)draw()
+ // Include context for tangent estimation, but commit only pixels inside the drag.
+ const left=Math.max(0,x-18),top=Math.max(0,y-18)
+ const W=Math.min(w,x+width+18)-left,H=Math.min(h,y+height+18)-top
+ const mask=inkMask(left,top,W,H)
+ const result=repairMask(mask,W,H,$('strength').value,checked('lineArt')&&checked('curves'))
+ const indices=[]
+ for(let v=y;v<y+height;v++)for(let u=x;u<x+width;u++){
+  const k=(v-top)*W+u-left
+  if(!mask[k]&&result[k])indices.push(v*w+u)
+ }
+ if(!indices.length)return status(tr('Bu alanda güvenle birleştirilebilecek uç bulunamadı.','No compatible ends in this area.'))
+ editor.addRepair(indices)
+ status(tr('Seçim onarıldı. Geri ile kaldırabilirsin.','Area repaired. Use Undo to revert.'))
+}
+let autoAdded=null
+function inspect(){
+ const layer=$('inspection'),label=$('review')
+ layer.hidden=label.hidden=busy||!(checked('preview')||checked('detect'))
+ if(layer.hidden)return
+ if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
+ const ctx=layer.getContext('2d')
+ ctx.clearRect(0,0,w,h)
+ const mask=inkMask(0,0,w,h)
+ const summary=[]
+ if(checked('preview')){
+  const added=autoAdded?.slice()||new Uint8Array(w*h)
+  for(const edit of editor.edits())if(edit.kind==='repair')for(const i of edit.indices)added[i]=1
+  let count=0
+  ctx.fillStyle='#009b76'
+  const size=Math.max(1,Math.ceil(w/Math.max(1,frame.clientWidth)))
+  for(let i=0;i<added.length;i++)if(added[i]&&mask[i]){
+   ctx.fillRect(i%w+.5-size,Math.floor(i/w)+.5-size,size*2,size*2)
+   count++
+  }
+  summary.push(tr('Yeşil onarım','Green repairs')+' · '+count+' px')
+ }
+ if(checked('detect')){
+  const pairs=findGaps(mask,w,h)
+  const scale=Math.max(.5,w/Math.max(1,frame.clientWidth))
+  ctx.strokeStyle='#e82439';ctx.lineWidth=1.8*scale
+  for(const {x,y,r} of pairs){
+   ctx.beginPath();ctx.arc(x+.5,y+.5,Math.max(r,6*scale),0,2*Math.PI);ctx.stroke()
+  }
+  summary.push(tr('Kırmızı olası kopukluk','Possible gaps in red')+' · '+pairs.length)
+ }
+ label.textContent=summary.join('   /   ')+tr('  (yalnızca önizleme)','  (preview only)')
 }
 function draw(){
  clearTimeout(timer);timer=null
  if(!gray||busy)return
- const [detail,weight,smooth]=sliders.map(s=>+s.value)
- const mask=renderStencil(gray,w,h,checked('ai')?prediction:null,{
-  detail,weight,smooth,lineArt:checked('lineArt'),black:$('style').selectedIndex===2,
-  bridge:checked('bridge'),curves:checked('curves'),shadow:checked('shadow')
- })
+ const opts=settings(),map=checked('ai')?prediction:null
+ const mask=renderStencil(gray,w,h,map,opts)
+ autoAdded=null
+ if(checked('preview')&&opts.bridge){
+  const raw=renderStencil(gray,w,h,map,{...opts,bridge:false})
+  autoAdded=raw.map((v,i)=>!v&&mask[i]===1?1:0)
+ }
  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
  const pixels=new Uint32Array(image.data.buffer)
  for(let i=0;i<mask.length;i++)pixels[i]=mask[i]?0xff000000:0xffffffff
@@ -157,8 +223,10 @@ function engine(){
  clearTimeout(timer)
  $('ai').disabled=checked('lineArt')
  $('curveSetting').hidden=!checked('lineArt')
+ $('dotSetting').hidden=!checked('lineArt')
  $('hd').disabled=checked('lineArt')||!checked('ai')
  busy=!checked('lineArt')&&checked('ai')&&!prediction
+ if(busy)$('inspection').hidden=$('review').hidden=true
  for(const id of ['printBtn','save','svg'])$(id).disabled=busy
  status()
  if(!busy)return draw()
@@ -173,17 +241,33 @@ $('ai').onchange=()=>{if(gray)engine()}
 $('lineArt').onchange=()=>{if(gray)engine()}
 $('hd').onchange=()=>{prediction=null;if(gray)engine()}
 function update(){
- $('curves').disabled=!checked('bridge')
+ $('curves').disabled=$('strength').value==='light'
  sliders.forEach((s,i)=>s.previousElementSibling.querySelector('output').value=s.value+(i===1?' px':''))
  clearTimeout(timer);timer=setTimeout(draw,85)
 }
 function preset(i){
  $('style').selectedIndex=i
- sliders.forEach((s,j)=>s.value=[[60,1,2],[45,3,3],[50,2,2]][i][j])
+ const p=stencilProfiles[$('style').value]
+ sliders.forEach(s=>s.value=p[s.id])
+ for(const id of ['bridge','curves','preserveDots','shadow'])$(id).checked=p[id]
+ $('strength').value=p.strength
  update()
 }
-$('style').onchange=e=>preset(e.target.selectedIndex)
-for(const s of [...sliders,$('bridge'),$('curves'),$('shadow')])s.oninput=update
+$('style').onchange=e=>{
+ preset(e.target.selectedIndex)
+ if(!gray)return
+ // Sparse, pale drawings and solid blackwork can escape narrow-line detection.
+ if($('style').selectedIndex>=2&&!checked('lineArt')){
+  let white=0
+  for(const value of gray)if(value>=245)white++
+  if(white>gray.length*.55){$('lineArt').checked=true;engine()}
+ }
+}
+for(const s of [...sliders,$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots')])s.oninput=update
+for(const s of [$('detect'),$('preview')])s.onchange=()=>{
+ if(s.checked)activate('compare',2)
+ draw()
+}
 $('flip').onchange=()=>{
  frame.dataset.mirror=checked('flip')?'1':'0'
  show(mode)
@@ -218,7 +302,7 @@ function crop(x,y,width,height){
 }
 function reset(){
  if(!original)return
- for(const id of ['hd','flip','purple','shadow','transparent'])$(id).checked=false
+ for(const id of ['hd','flip','purple','shadow','transparent','preview','detect'])$(id).checked=false
  $('ai').checked=$('bridge').checked=$('curves').checked=true
  $('brush').value=6;$('brush').oninput()
  chooseColor('#000000')
