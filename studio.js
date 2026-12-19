@@ -40,6 +40,7 @@ function translate(){
 $('lang').onchange=translate
 function info(){
  if(!w)return
+ $('example').hidden=sample
  $('meta').textContent=(sample?tr('Örnek','Sample')+' · Chelsea':tr('Fotoğraf','Photo'))+' · '+w+' × '+h+' px'
  const width=+$('cm').value,height=width*h/w
  $('size').textContent=$('cm').validity.valid?
@@ -67,7 +68,10 @@ function activate(name,i=2){
  $('brushBox').hidden=!['pen','eraser'].includes(name)
  $('colors').hidden=name!=='pen'
  show(i);status()
- if(name!=='compare')stage.scrollIntoView({block:'nearest'})
+ if(name!=='compare'){
+  const rect=stage.getBoundingClientRect()
+  if(rect.top<0||rect.bottom>innerHeight)stage.scrollIntoView({block:'nearest'})
+ }
 }
 tabs.forEach((b,n)=>b.onclick=()=>activate('compare',n))
 function currentView(){
@@ -372,6 +376,7 @@ function outputCanvas(transparent=false){
 $('save').onclick=()=>InkExport.png(outputCanvas(checked('transparent')),checked('transparent'))
 $('svg').onclick=()=>InkExport.svg(outputCanvas(true))
 $('printBtn').onclick=()=>{
+ if(!$('cm').validity.valid)$('printSettings').open=true
  if($('cm').reportValidity())InkExport.print(outputCanvas(),+$('cm').value,$('lang').value)
 }
 window.addEventListener('afterprint',()=>$('printPages')?.replaceChildren())
