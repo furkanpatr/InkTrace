@@ -16,6 +16,12 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
+## Otomatik tarz ve temizlik
+
+Bir fotoğraf yüklediğinde **Dövme tarzı** menüsü önerilen profili gösterir. Uygulama çizgi yoğunluğu, simetri, dolgu ve dokuya göre yerel bir tahmin yapar. Kırpma sonucu değiştirebilir. Beyaz zeminli çizimler kendi işlem yolunu kullanır.
+
+**Diğer ayarlar** altında **Arka planı temizle** kenarlardaki kopuk izleri, **Cilt gölgelerini azalt** ise çevresinde koyu çizgi bulunmayan gölge izlerini azaltır. Dotwork noktalarını korumak için gölge filtresi bu profili atlar. Bir ayrıntı silinirse ilgili kutuyu kapat. Elle tarz seçmek iki temizliği de kapatır. Önceki açılış görünümü için **Standart** seç.
+
 ## Fotoğrafta mürekkep ayrımı
 
 Dövmenin çevresinde az miktarda boş cilt kalacak şekilde kırp. TEED açıkken dövme tarzını seç. **Mürekkebi ciltten ayır** on dövme profilinde otomatik açılır. Standart ve Kalın kontur ayarlarında kapalı başlar. Önceki işlemle karşılaştırmak için kutuyu kapat. Beyaz zeminli çizimlerde **İnce çizgileri koru** fotoğraf ayrımını devre dışı bırakır.

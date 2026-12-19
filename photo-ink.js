@@ -71,6 +71,88 @@
     return mask
   }
 
+  // Pick an extraction preset from stroke morphology, not object recognition.
+  window.suggestStyle=function(gray,w,h){
+   if(Math.min(w,h)<16)return 'auto'
+   const size=Math.min(w,h),r=Math.max(4,Math.round(.035*size)),a=box(gray,w,h,1),bg=background(a,w,h,r)
+   const ink=new Uint8Array(w*h)
+   const broad=background(a,w,h,Math.max(14,Math.round(.18*size)))
+   let fine=0,rough=0,solid=0,count=0,dots=0,mirror=0,wide=0
+   for(let i=0;i<ink.length;i++){
+     ink[i]=bg[i]-a[i]>Math.max(14,bg[i]*.21)?1:0
+     count+=ink[i]
+     if(broad[i]-a[i]>Math.max(24,broad[i]*.45)&&!ink[i])wide++
+
+   }
+   const density=box(ink,w,h,Math.max(2,Math.round(r*.45)))
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x,v=gray[i]
+    if(ink[i]){
+      if(density[i]>.74)solid++
+      if(density[i]<.42)fine++
+      mirror+=ink[y*w+w-1-x]
+    }
+    if(a[i]-v>13&&v<gray[i-1]&&v<=gray[i+1]&&v<gray[i-w]&&v<=gray[i+w])dots++
+    if(Math.abs(gray[i+1]-v)>24||Math.abs(gray[i+w]-v)>24)rough++
+   }
+   const n=w*h
+   const coverage=count/n
+   if(coverage<.008&&wide/n<.04)return 'auto'
+   if(coverage<.12&&wide/n>.1)return 'tribal'
+   if(!count)return 'auto'
+   if(fine/count>.45&&dots/n>.008)return 'dotwork'
+   if(coverage<.13)return w>h*1.4?'script':'fine'
+   if(mirror/count>.42&&solid/count>.14)return 'blackwork'
+   if(solid/count<.09){
+     if(coverage>.24&&rough/n>.2)return 'mandala'
+     return mirror/count>.28?'geometry':'fine'
+   }
+   if(rough/n<.1)return 'portrait'
+   return coverage>.26?'animal':'botanical'
+  }
+
+  // Reject unsupported marks as whole components to avoid cutting through
+  // connected veins. Broad, smooth shadows lack a two-sided dark ridge.
+  window.cleanPhoto=function(mask,gray,w,h,style,removeBackground,reduceShadows){
+   if(!removeBackground&&!reduceShadows)return mask
+   const size=Math.min(w,h),r=Math.max(5,Math.round(size*.06))
+   const density=removeBackground?box(mask,w,h,r):null
+   const local=reduceShadows?background(gray,w,h,Math.max(3,Math.round(size*.025))):null
+   const out=mask.slice(),queue=new Int32Array(mask.length)
+   const dotted=style==='dotwork'
+   // Ignore isolated side clutter only if the subject is denser elsewhere.
+   let maxDensity=0
+   if(density)for(const value of density)maxDensity=Math.max(maxDensity,value)
+   for(let i=0;i<out.length;i++){
+     if(out[i]!==1)continue
+     let end=1,anchors=0,outer=true,peak=0,minX=w,maxX=0,minY=h,maxY=0
+     out[i]=3;queue[0]=i
+     for(let j=0;j<end;j++){
+       const p=queue[j],x=p%w,y=Math.floor(p/w)
+       minX=Math.min(minX,x);maxX=Math.max(maxX,x)
+       minY=Math.min(minY,y);maxY=Math.max(maxY,y)
+       if(x>w*.14&&x<w*.86&&y>h*.12&&y<h*.88)outer=false
+       if(density)peak=Math.max(peak,density[p])
+       if(local&&local[p]-gray[p]>Math.max(10,local[p]*.14))anchors++
+       for(let row=p-w;row<=p+w;row+=w){
+         for(let k=row-(x>0);k<=row+(x<w-1);k++){
+           if(out[k]===1){out[k]=3;queue[end++]=k}
+         }
+       }
+     }
+     const side=maxX<w*.10||minX>w*.90
+     const vertical=maxY-minY>r*2&&maxY-minY>5*(maxX-minX)
+     const sparse=peak<(dotted ? .025 : .055)&&end<r*6
+     const accent=(style==='fine'||style==='script')&&end<r*3&&maxX-minX<r&&maxY-minY<r
+     const stray=removeBackground&&!accent&&outer&&peak<maxDensity*.75&&
+       (sparse||side&&!dotted&&(vertical||peak<maxDensity*.4))
+     const shade=reduceShadows&&!dotted&&anchors<end*.04&&end<r*9
+     if(stray||shade)for(let j=0;j<end;j++)out[queue[j]]=0
+   }
+   for(let i=0;i<out.length;i++)if(out[i]===3)out[i]=1
+   return out
+  }
+
   window.photoInk=function(gray,rgba,w,h,style,detail,confidence,smoothness=2){
     const n=w*h,out=new Uint8Array(n)
     const signal=new Uint8Array(n)

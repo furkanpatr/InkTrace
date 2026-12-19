@@ -12,6 +12,38 @@ const details = {blackwork: 50, tribal: 62, dotwork: 77, script: 74, fine: 79,
 const tones = {light: [240, 196, 164], medium: [194, 138, 104], deep: [139, 91, 66]}
 const navy = [10, 17, 31], charcoal = [23, 23, 23]
 
+test('suggestions use stroke structure and fall back on flat backgrounds', () => {
+  const gray=new Uint8Array(w*h).fill(176)
+  assert.equal(window.suggestStyle(gray,w,h),'auto')
+  for(let y=20;y<100;y++)gray[y*w+60]=20
+  for(let y=20;y<100;y++)gray[y*w+95]=20
+  assert.equal(window.suggestStyle(gray,w,h),'fine')
+  assert.equal(window.suggestStyle(new Uint8Array(1),1,1),'auto')
+})
+
+test('photo cleanup separates side clutter and soft shadows without erasing ink', () => {
+  const gray=new Uint8Array(w*h).fill(180)
+  const mask=new Uint8Array(w*h)
+  for(let y=20;y<95;y++){
+    for(let x=70;x<76;x++)mask[y*w+x]=1
+    mask[y*w+4]=1
+    gray.fill(20,y*w+70,y*w+76)
+    gray[y*w+4]=25
+  }
+  for(let x=30;x<56;x++)mask[45*w+x]=1
+  const clean=(bg,shade)=>window.cleanPhoto(mask,gray,w,h,'fine',bg,shade)
+  const edge=50*w+4,shadow=45*w+40
+  assert.equal(clean(true,false)[edge],0)
+  assert.equal(clean(true,false)[shadow],1)
+  assert.equal(clean(false,true)[edge],1)
+  assert.equal(clean(false,true)[shadow],0)
+  assert.equal(clean(true,true)[50*w+72],1)
+  mask[8*w+10]=mask[8*w+11]=1
+  assert.equal(clean(true,false)[8*w+10],1,'small decorative marks near the edge')
+  assert.equal(clean(false,false)[edge],1)
+  assert.equal(mask[shadow],1)
+})
+
 // Sample the same pigments at different illumination levels. The left edge
 // contains dark skin pixels below the original fixed grayscale threshold.
 function fixture(skin, shaded = true) {

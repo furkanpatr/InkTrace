@@ -16,6 +16,12 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
 
+## Automatic style and cleanup
+
+When you load a photo, **Tattoo style** shows a preset suggested locally from stroke density, symmetry, fill and texture. Cropping can change the suggestion. White-background drawings retain their own processing path.
+
+Under **More settings**, **Clean background** reduces disconnected marks near the edges. **Reduce skin shadows** filters out shadow traces without dark strokes nearby. It skips dotwork to preserve individual dots. Turn either off if details disappear. Selecting a manual preset turns both off. Choose **Standard** for the previous initial view.
+
 ## Ink separation for photographs
 
 Crop to the tattoo with a small margin of bare skin, keep TEED enabled and choose a tattoo style. **Separate ink from skin** starts on for the ten tattoo profiles. It starts off for Standard and Bold outline. Toggle it to compare with the original edge extraction. For scans and white backgrounds use **Keep fine ink**, which bypasses photo separation.

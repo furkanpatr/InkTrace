@@ -9,6 +9,12 @@ const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
 let paper=false
+let suggested='auto'
+const activeStyle=()=>$('style').value==='smart'?suggested:$('style').value
+function showSuggestion(){
+ const name=$('style').querySelector('option[value="'+suggested+'"]').textContent
+ $('smart').textContent=tr('Otomatik','Automatic')+' · '+name
+}
 const drawingMode=()=>paper&&checked('lineArt')
 let region, beforeCrop, sourcePixels, separation
 const past=[], future=[]
@@ -37,7 +43,7 @@ function translate(){
   el.textContent=tr(el.dataset.tr,el.dataset.en)
  })
  split.setAttribute('aria-label',tr('Orijinal fotoğraf yüzdesi','Original photo percentage'))
- info();status();layout();if(gray&&!busy)inspect()
+ showSuggestion();info();status();layout();if(gray&&!busy)inspect()
 }
 $('lang').onchange=translate
 function info(){
@@ -149,7 +155,7 @@ function compose(){
 }
 function settings(){
  const [detail,weight,smooth]=sliders.map(s=>+s.value)
- return {detail,weight,smooth,lineArt:drawingMode(),keepHairlines:!paper&&checked('lineArt'),black:(paper||!checked('lineArt'))&&stencilProfiles[$('style').value].black,
+ return {detail,weight,smooth,lineArt:drawingMode(),keepHairlines:!paper&&checked('lineArt'),black:(paper||!checked('lineArt'))&&$('style').value!=='smart'&&stencilProfiles[activeStyle()].black,
   bridge:checked('bridge'),curves:checked('curves'),shadow:checked('shadow'),
   preserveDots:checked('preserveDots'),strength:$('strength').value}
 }
@@ -214,17 +220,23 @@ function draw(){
  if(!gray||busy)return
  const opts=settings(),map=checked('ai')?prediction:null
  if(map&&!opts.lineArt&&checked('isolate')){
-  opts.style=$('style').value
+  opts.style=activeStyle()
   const key=opts.style+'-'+opts.detail+'-'+opts.smooth
   if(separation?.key!==key||separation.map!==map){
    separation={key,map,mask:photoInk(gray,sourcePixels,w,h,opts.style,opts.detail,map,opts.smooth)}
   }
   opts.photoMask=separation.mask
+  if($('style').value==='smart'&&!opts.photoMask.includes(1))delete opts.photoMask
  }
- const mask=renderStencil(gray,w,h,map,opts)
+ function render(options){
+  const result=renderStencil(gray,w,h,map,options)
+  if(paper)return result
+  return cleanPhoto(result,gray,w,h,activeStyle(),checked('clearBackground'),checked('clearShadows'))
+ }
+ const mask=render(opts)
  autoAdded=null
  if(checked('preview')&&opts.bridge){
-  const raw=renderStencil(gray,w,h,map,{...opts,bridge:false})
+  const raw=render({...opts,bridge:false})
   autoAdded=raw.map((v,i)=>!v&&mask[i]===1?1:0)
  }
  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
@@ -263,8 +275,10 @@ function update(){
 }
 function preset(i){
  $('style').selectedIndex=i
- $('isolate').checked=i>=2
- const p=stencilProfiles[$('style').value]
+ const smart=$('style').value==='smart'
+ $('clearBackground').checked=$('clearShadows').checked=smart
+ $('isolate').checked=smart?suggested!=='auto':i>=2
+ const p=stencilProfiles[activeStyle()]
  sliders.forEach(s=>s.value=p[s.id])
  for(const id of ['bridge','curves','preserveDots','shadow'])$(id).checked=p[id]
  $('strength').value=p.strength
@@ -278,7 +292,7 @@ $('style').onchange=e=>{
   $('lineArt').checked=true;engine()
  }
 }
-for(const s of [...sliders,$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots'),$('isolate')])s.oninput=update
+for(const s of [...sliders,$('clearBackground'),$('clearShadows'),$('bridge'),$('curves'),$('shadow'),$('strength'),$('preserveDots'),$('isolate')])s.oninput=update
 for(const s of [$('detect'),$('preview')])s.onchange=()=>{
  if(s.checked)activate('compare',2)
  draw()
@@ -304,6 +318,27 @@ function mount(area,state){
  gray=new Uint8Array(w*h)
  for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2])
  paper=hasPaperBackground(gray)
+ $('photoCleanup').hidden=paper
+ $('smart').disabled=paper
+ const previous=stencilProfiles[activeStyle()]
+ suggested=paper?'auto':suggestStyle(gray,w,h)
+ showSuggestion()
+ if(!state&&!sample&&!paper)preset($('smart').index)
+ else if($('style').value==='smart'){
+  if(paper)preset(0)
+  else{
+   // Re-evaluate a new crop without undoing manual slider or cleanup edits.
+   const next=stencilProfiles[suggested]
+   if(previous!==next){
+    for(const slider of sliders)if(+slider.value===previous[slider.id])slider.value=next[slider.id]
+    for(const id of ['bridge','curves','preserveDots','shadow']){
+     if(checked(id)===previous[id])$(id).checked=next[id]
+    }
+    if($('strength').value===previous.strength)$('strength').value=next.strength
+    update()
+   }
+  }
+ }
  $('lineArt').checked=state?.lineArt??isLineArt(gray,w,h)
  split.value=state?.split??50
  $('cm').value=state?.cm??Math.max(1,Math.min(12,Math.floor(270*w/h)/10))
