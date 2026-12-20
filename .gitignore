@@ -43,3 +43,5 @@
 !/ios/*.sh
 !/ios/*.md
 !/ios/*.xcprivacy
+!/privacy.html
+!/support.html

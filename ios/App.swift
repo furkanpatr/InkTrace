@@ -173,18 +173,27 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         present(sheet, animated: true)
     }
 
+    private func record(_ text: String) {
+        guard smoke, let name = ProcessInfo.processInfo.arguments.last,
+              name.hasPrefix("smoke-"), name.hasSuffix(".txt"), !name.contains("/") else { return }
+        let result = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+        try? text.write(to: result, atomically: true, encoding: .utf8)
+    }
+
     private func verify(_ stage: String) {
         guard smoke else { return }
         verified.insert(stage)
         if verified.isSuperset(of: ["editor","png","svg","pdf"]) {
-            let result = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("smoke.txt")
-            try? "PASS".write(to: result, atomically: true, encoding: .utf8)
+            record("PASS")
+        } else {
+            record("Verified: " + verified.sorted().joined(separator: ", "))
         }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         #if DEBUG
         guard smoke else { return }
+        record("Bundled page loaded")
         webView.callAsyncJavaScript("""
         const pause=()=>new Promise(resolve=>setTimeout(resolve,200))
         for(let n=0;n<250 && (!gray || busy);n++)await pause()
@@ -198,7 +207,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         await $('printBtn').onclick()
         window.webkit.messageHandlers.ink.postMessage({action:'tested'})
         """, arguments: [:], in: nil, in: .page) { result in
-            if case .failure(let error) = result { print(error) }
+            if case .failure(let error) = result { self.record(String(describing: error)) }
         }
         #endif
     }

@@ -1,7 +1,7 @@
 'use strict'
 ;(() => {
  const port=window.webkit.messageHandlers.ink
- const send=(action,values={})=>port.postMessage({action,...values})
+ const send=(action,values={})=>port.postMessage({action,lang:$('lang').value,...values})
  const footer=document.querySelector('footer')
  const info=document.createElement('button')
  footer.querySelector('span').remove()
