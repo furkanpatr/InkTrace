@@ -17,6 +17,10 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
+## Realism · Siyah ve gri
+
+Çizim ayarlarından **Realism** seçeneğini aç. İnce detay, gölge yoğunluğu ve kenar solmasını ayarla. Bu mod fotoğrafın kendi tonlarını cihazda işler. Eksik ayrıntıları yeniden çizmez. Arka planı azaltma, kenar ve merkez renklerini karşılaştırır. Konunun bir kısmını silerse kapatıp Kement kullan. Çıktıyı PNG olarak indir veya Yazdır / PDF ile al. SVG ve çizgi onarımı için Realism’i kapat.
+
 ## Çizerken fotoğrafı referans al
 
 **Kalem** veya **Silgi** seçince fotoğraf çizgilerin altında %25 görünür. **Referans** kaydırıcısını artırarak fotoğrafı belirginleştir, sıfıra getirerek gizle. İki araç aynı ayarı kullanır. **Stencil** sekmesi yalnızca sonucu gösterir. Referans fotoğraf PNG, SVG veya baskıya eklenmez.

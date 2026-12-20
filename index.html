@@ -158,6 +158,15 @@ footer button{font-size:13px;padding:7px 10px}
 <div role="status" id="status"></div></article>
 <aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
 
+<label><input type="checkbox" id="realism"><span data-en="Realism · Black & grey">Realism · Siyah ve gri</span></label>
+<div id="tonePanel" hidden>
+<label for="texture"><span data-en="Fine detail">İnce detay</span><output></output></label><input type="range" id="texture" value="65">
+<label for="shade"><span data-en="Shading">Gölge yoğunluğu</span><output></output></label><input type="range" id="shade" value="68">
+<label for="fade"><span data-en="Fade edges">Kenarları soldur</span><output></output></label><input type="range" id="fade" value="64">
+<label><input type="checkbox" id="fadeBackground" checked><span data-en="Reduce background">Arka planı azalt</span></label>
+<small data-en="Crop around the subject. Use the lasso for a clean background.">Konuyu yakın kırp. Arka planı temizlemek için Kement kullan.</small>
+</div>
+<div id="stencilPanel">
 <label for="style"><span data-en="Tattoo style">Dövme tarzı</span></label><select id="style">
 <option value="auto" data-en="Standard">Standart</option>
 <option value="bold" data-en="Bold outline">Kalın kontur</option>
@@ -180,12 +189,15 @@ footer button{font-size:13px;padding:7px 10px}
 <label><input type="checkbox" id="lineArt"> <span data-en="Keep fine ink">İnce çizgileri koru</span></label>
 <label id="dotSetting"><input type="checkbox" id="preserveDots"> <span data-en="Keep dots">Noktaları koru</span></label>
 </div>
+</div>
 <details id="advanced"><summary><span data-en="More settings">Diğer ayarlar</span></summary>
+<div id="stencilOptions">
 <div id="photoCleanup">
 <label><input type="checkbox" id="clearBackground"> <span data-en="Clean background">Arka planı temizle</span></label>
 <label><input type="checkbox" id="clearShadows"> <span data-en="Reduce skin shadows">Cilt gölgelerini azalt</span></label>
 </div>
 <div class="checks"><label><input type="checkbox" id="ai" checked> TEED AI</label><label><input type="checkbox" id="hd"> <span data-en="High detail">Yüksek detay</span></label></div><label><input type="checkbox" id="shadow"> <span data-en="Dot shading">Noktalı gölge</span></label>
+</div>
 <label><input type="checkbox" id="flip"> <span data-en="Mirror">Yatay aynala</span></label>
 <label><input type="checkbox" id="purple"> <span data-en="Purple preview">Mor önizleme</span></label>
 </details>
@@ -211,4 +223,4 @@ footer button{font-size:13px;padding:7px 10px}
 </details>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=3"></script><script src="studio.js?v=15"></script></body></html>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=3"></script><script src="realism.js?v=1"></script><script src="studio.js?v=16"></script></body></html>

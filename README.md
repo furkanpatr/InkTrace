@@ -17,6 +17,10 @@ Download and extract the repository, then open **index.html** in a recent deskto
 
 Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
 
+## Realism · Black & grey
+
+Enable **Realism** to adjust fine detail, shading and edge fade. Processing uses the original photo on your device and cannot reconstruct missing details. Background reduction compares border and centre colours. If it removes part of the subject, turn it off and use the lasso. Export to PNG or Print / PDF. Switch Realism off for SVG and line repair.
+
 ## Trace over the photo
 
 Select **Pen** or **Eraser** to see the photo beneath the strokes at 25% opacity. Increase **Reference** for a clearer photo or set it to zero to hide it. Both tools share this setting. Select **Stencil** to review the result alone. The reference never appears in PNG, SVG or print output.

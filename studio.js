@@ -11,6 +11,26 @@ const checked=id=>$(id).checked
 const tr=(a,b)=>$('lang').value==='tr'?a:b
 let w=0,h=0,gray,original,sample,version=0,prediction=null,timer,mode=1,tool='compare',busy=false
 let paper=false
+let tones=null
+const realism=()=>checked('realism')
+const toneControls=['texture','shade','fade'].map($)
+function tonePanel(){
+ const enabled=realism()
+ for(const id of ['stencilPanel','stencilOptions','repairSettings','svg'])$(id).hidden=enabled
+ $('tonePanel').hidden=!enabled
+ tools.find(b=>b.dataset.tool==='repair').disabled=enabled
+ tabs[2].querySelector('span').textContent=enabled?'Realism':'Stencil'
+ for(const s of toneControls)s.previousElementSibling.querySelector('output').value=s.value+'%'
+}
+for(const s of toneControls)s.oninput=()=>{tonePanel();update()}
+$('fadeBackground').oninput=update
+$('realism').onchange=()=>{
+ if(!realism())tones=null
+ tonePanel()
+ if(tool==='crop')cancelCrop()
+ activate('compare',2)
+ if(gray)engine()
+}
 let suggested='auto'
 let subjectBounds=null
 const activeStyle=()=>$('style').value==='smart'?suggested:$('style').value
@@ -36,7 +56,7 @@ function status(message){
   compare:mode===1?tr('Karşılaştırmak için çizgiyi sürükle.','Drag the divider to compare.'):tr('Düzenlemek için bir araç seç.','Choose a tool to edit.')
  }
  $('status').textContent=message||(busy?tr('Cihazında işleniyor…','Processing on your device…'):
- (drawingMode()?tr('Çizim modu','Line art'):checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
+ (realism()?'Realism':drawingMode()?tr('Çizim modu','Line art'):checked('ai')?'TEED '+tr('hazır','ready'):tr('Klasik kontur','Classic outline'))+' · '+hints[tool])
 }
 function translate(){
  document.documentElement.lang=$('lang').value
@@ -46,7 +66,7 @@ function translate(){
   el.textContent=tr(el.dataset.tr,el.dataset.en)
  })
  split.setAttribute('aria-label',tr('Orijinal fotoğraf yüzdesi','Original photo percentage'))
- showSuggestion();info();status();layout();if(gray&&!busy)inspect()
+ tonePanel();showSuggestion();info();status();layout();if(gray&&!busy)inspect()
 }
 $('lang').onchange=translate
 function printWidths(){
@@ -87,7 +107,8 @@ function refreshTrace(){
  if(trace.width!==w||trace.height!==h){trace.width=w;trace.height=h}
  const ctx=trace.getContext('2d')
  const data=ctx.createImageData(w,h)
- for(let i=0;i<traceMask.length;i++)if(traceMask[i])data.data[4*i+3]=255
+ const alphaScale=realism()?1:255
+ for(let i=0;i<traceMask.length;i++)data.data[4*i+3]=traceMask[i]*alphaScale
  ctx.putImageData(data,0,0)
  editor.apply(ctx,true)
  traceDirty=false
@@ -113,6 +134,7 @@ function show(i){
  updateReference()
 }
 function activate(name,i=2){
+ if(realism()&&name==='repair')name='compare'
  if(name!=='crop')beforeCrop=null
  tool=name
  editor.tool(name)
@@ -231,7 +253,7 @@ function repairArea(x,y,width,height){
 let autoAdded=null
 function inspect(){
  const layer=$('inspection'),label=$('review')
- layer.hidden=label.hidden=busy||!(checked('preview')||checked('detect'))
+ layer.hidden=label.hidden=busy||realism()||!(checked('preview')||checked('detect'))
  if(layer.hidden)return
  if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
  const ctx=layer.getContext('2d')
@@ -264,6 +286,18 @@ function inspect(){
 function draw(){
  clearTimeout(timer);timer=null
  if(!gray||busy)return
+ if(realism()){
+  tones??=realismLayers(gray,w,h,sourcePixels)
+  traceMask=realismInk(gray,w,h,tones,...toneControls.map(s=>+s.value),checked('fadeBackground'))
+  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
+  for(let i=0;i<traceMask.length;i++){
+   const j=i*4
+   image.data[j]=image.data[j+1]=image.data[j+2]=255-traceMask[i]
+   image.data[j+3]=255
+  }
+  ctx.putImageData(image,0,0)
+  return compose()
+ }
  const opts=settings(),map=checked('ai')?prediction:null
  if(map&&!opts.lineArt&&checked('isolate')){
   opts.style=activeStyle()
@@ -302,7 +336,7 @@ function engine(){
  $('curveSetting').hidden=!drawingMode()
  $('dotSetting').hidden=!drawingMode()
  $('hd').disabled=drawingMode()||!checked('ai')
- busy=!drawingMode()&&checked('ai')&&!prediction
+ busy=!realism()&&!drawingMode()&&checked('ai')&&!prediction
  if(busy)$('inspection').hidden=$('review').hidden=true
  for(const id of ['printBtn','save','svg'])$(id).disabled=busy
  status()
@@ -357,7 +391,7 @@ function mount(area,state){
  traceMask=null;traceDirty=true
  trace.width=trace.height=0
  $('printPages')?.replaceChildren()
- gray=null;prediction=null
+ gray=null;prediction=null;tones=null
  region=area
  w=area.width;h=area.height
  for(const c of [ink,photo,base]){c.width=w;c.height=h}
@@ -418,7 +452,12 @@ function reset(){
  past.length=future.length=0
  preset(0);mount({x:0,y:0,width:original.width,height:original.height})
 }
-$('reset').onclick=reset
+$('reset').onclick=()=>{
+ $('realism').checked=false
+ $('fadeBackground').checked=true
+ for(const s of toneControls)s.value=s.defaultValue
+ tonePanel();reset()
+}
 async function load(file){
  const id=++version
  if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024))
@@ -455,7 +494,10 @@ function outputCanvas(transparent=false){
  if(checked('flip')){ctx.translate(w,0);ctx.scale(-1,1)}
  if(transparent){
   const data=base.getContext('2d').getImageData(0,0,w,h)
-  for(let i=0;i<data.data.length;i+=4)data.data[i+3]=255-data.data[i]
+  for(let i=0;i<data.data.length;i+=4){
+   data.data[i+3]=255-data.data[i]
+   data.data[i]=data.data[i+1]=data.data[i+2]=0
+  }
   const layer=document.createElement('canvas')
   layer.width=w;layer.height=h
   layer.getContext('2d').putImageData(data,0,0)
