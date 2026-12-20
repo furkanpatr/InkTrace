@@ -1,0 +1,39 @@
+name: iOS Simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ios/simulator]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - 'index.html'
+      - '*.js'
+      - 'vendor/**'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package local editor
+        run: node ios/prepare.cjs
+      - name: Generate Xcode project
+        working-directory: ios
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build and run offline checks
+        run: bash ios/simulator.sh
+      - name: Save simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: InkTrace-simulator
+          path: ios/InkTrace-simulator.zip
+          retention-days: 5
+          if-no-files-found: error

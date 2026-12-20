@@ -1,6 +1,7 @@
 'use strict'
 ;(() => {
   function download(blob, name) {
+    if (window.InkIOS) return window.InkIOS.share(blob, name)
     const a = document.createElement('a')
     const url = URL.createObjectURL(blob)
     a.download = name
@@ -130,6 +131,7 @@
         'En fazla 100 A4 sayfasına sığan pozitif bir ölçü girin.')
       return
     }
+    if (window.InkIOS) return window.InkIOS.pdf(canvas, pages, variants)
     let container = document.getElementById('printPages')
     if (!container) {
       container = document.createElement('div')

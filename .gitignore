@@ -29,3 +29,17 @@
 !/style-cases.test.cjs
 !/photo-ink.js
 !/ink.test.cjs
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/ios.yml
+!/ios/
+/ios/*
+!/ios/*.swift
+!/ios/*.js
+!/ios/*.cjs
+!/ios/*.yml
+!/ios/*.sh
+!/ios/*.md
+!/ios/*.xcprivacy
