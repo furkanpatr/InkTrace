@@ -39,4 +39,14 @@ jobs:
           if-no-files-found: error
       - name: Run offline editor and export checks
         timeout-minutes: 14
+        env:
+          STORE_SHOTS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]')) && '1' || '0' }}
         run: bash ios/simulator.sh test
+      - name: Save localized iPhone screenshots
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: InkTrace-Store
+          path: ios/Store/
+          retention-days: 30
+          if-no-files-found: error

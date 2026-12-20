@@ -101,6 +101,11 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
             case "tested" where smoke:
                 engineName = body["teed"] as? Bool == true ? "TEED" : "Classic " + (body["reason"] as? String ?? "")
                 verify("editor")
+            #if DEBUG
+            case "screen" where smoke:
+                guard let index = body["index"] as? Int, (1...10).contains(index) else { return }
+                record("SCREEN \(index)")
+            #endif
             default: break
             }
         } catch { failure() }
@@ -197,6 +202,10 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         #if DEBUG
         guard smoke else { return }
         record("Bundled page loaded")
+        if ProcessInfo.processInfo.arguments.contains("--store") {
+            captureStoreViews()
+            return
+        }
         let sample = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sample.heic")
         guard let data = try? Data(contentsOf: sample), let png = Self.thumbnail(data) else {
             record("HEIC decoding failed")
@@ -223,4 +232,53 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         }
         #endif
     }
+
+    #if DEBUG
+    // Exercise the same controls as a person using the bundled sample. Only
+    // the simulator host captures the screen, including the system status bar.
+    private func captureStoreViews() {
+        browser.callAsyncJavaScript("""
+        const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+        for(let n=0;n<300 && (!gray || busy);n++)await pause(200)
+        if(!prediction)throw Error('TEED unavailable')
+        let index=0
+        async function shot(bottom=false){
+          window.scrollTo(0,bottom?document.body.scrollHeight:0)
+          await pause(1100)
+          window.webkit.messageHandlers.ink.postMessage({action:'screen',index:++index})
+          await pause(5500)
+        }
+        for(const language of ['tr','en']){
+          $('lang').value=language
+          translate()
+          if(!realism())$('realism').click()
+          split.value=48
+          activate('compare',1)
+          await shot()
+          activate('compare',2)
+          await shot()
+          $('realism').click()
+          for(let n=0;n<300 && busy;n++)await pause(200)
+          activate('compare',2)
+          await shot()
+          activate('pen')
+          $('plus').click()
+          $('plus').click()
+          chooseColor('#ff7848')
+          await shot()
+          $('fit').click()
+          activate('compare',2)
+          $('realism').click()
+          $('printSettings').open=true
+          $('multiPrint').click()
+          await shot(true)
+          $('multiPrint').click()
+          $('printSettings').open=false
+          chooseColor('#000000')
+        }
+        """, arguments: [:], in: nil, in: .page) { result in
+            if case .failure(let error) = result { self.record(String(describing: error)) }
+        }
+    }
+    #endif
 }

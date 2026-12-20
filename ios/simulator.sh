@@ -15,7 +15,7 @@ fi
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 devices=json.load(sys.stdin)["devices"]
-print(next(d["udid"] for runtime in sorted(devices,reverse=True) if "iOS" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")))')
+print(next(d["udid"] for runtime in sorted(devices,reverse=True) if "iOS" in runtime for d in devices[runtime] if d["name"] in ("iPhone 16 Pro Max","iPhone 17 Pro Max")))')
 
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
@@ -29,6 +29,9 @@ for n in {1..55}; do
   if grep -qs '^PASS' "$container/Documents/$marker"; then
     cat "$container/Documents/$marker"
     echo " — HEIC import, offline editor, Realism, PNG, SVG and two-page A4 PDF passed"
+    if [[ "${STORE_SHOTS:-}" == "1" ]]; then
+      bash store.sh "$device" "$container" "$id"
+    fi
     exit 0
   fi
   if grep -qs '^Fallback' "$container/Documents/$marker"; then break; fi
