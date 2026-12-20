@@ -1,8 +1,12 @@
 # InkTrace
 
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-26374A?style=flat&logo=onnx&logoColor=white) ![WebAssembly](https://img.shields.io/badge/WebAssembly-5748CF?style=flat&logo=webassembly&logoColor=white) ![Swift](https://img.shields.io/badge/Swift-C43C20?style=flat&logo=swift&logoColor=white)
+
 Turn a photo into a tattoo stencil, refine the lines by hand and print the design at the size you choose. InkTrace processes images in your browser. No account or API key is required.
 
 [**Try the live demo**](https://furkanpatr.github.io/InkTrace/) · [Türkçe](README.tr.md)
+
+![InkTrace comparing the original cat photo with its stencil in the editor](assets/inktrace-editor.jpg)
 
 ## Create your first stencil
 

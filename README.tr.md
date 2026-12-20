@@ -1,8 +1,12 @@
 # InkTrace
 
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-26374A?style=flat&logo=onnx&logoColor=white) ![WebAssembly](https://img.shields.io/badge/WebAssembly-5748CF?style=flat&logo=webassembly&logoColor=white) ![Swift](https://img.shields.io/badge/Swift-C43C20?style=flat&logo=swift&logoColor=white)
+
 Fotoğrafını tarayıcıda dövme şablonuna dönüştür, çizgileri elle düzelt ve tasarımı gerçek ölçüsünde A4 sayfalarına yazdır. InkTrace fotoğrafı cihazında işler. Hesap veya API anahtarı gerekmez.
 
 [**Canlı demoyu aç**](https://furkanpatr.github.io/InkTrace/) · [English](README.md)
+
+![InkTrace düzenleyicisinde örnek kedi fotoğrafı ve dövme şablonunun karşılaştırması](assets/inktrace-editor.jpg)
 
 ## İlk şablonunu oluştur
 
