@@ -9,6 +9,8 @@ if [[ "${1:-all}" != "test" ]]; then
     ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
   codesign --force --sign - "$app"
   test -f "$app/Web/vendor/offline.js"
+  test -s "$app/Assets.car"
+  /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist" | grep -qx AppIcon
   ditto -c -k --keepParent "$app" InkTrace-simulator.zip
   if [[ "${1:-all}" == "build" ]]; then exit 0; fi
 fi

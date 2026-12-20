@@ -17,9 +17,13 @@ The optional bridge test requires Chrome and the repository's npm development de
 
 To run interactively, open ios/InkTrace.xcodeproj after generation. Regenerate Web with the Node script after changing the web editor. Generated files are excluded from Git. Keep the resource list explicit so local research photos and unpublished files never enter a build.
 
+## Store screenshots
+
+Run the iOS Simulator workflow manually to capture five screens each in Turkish and English. Push builds only capture them when the commit message includes `[store]`. The debug session uses the bundled Chelsea photo. The simulator exports JPEGs without transparency at 1320 × 2868. Download the InkTrace-Store artifact and review before submitting.
+
 ## Before distribution
 
-- Confirm the bundle identifier and signing team in project.yml. Set the release version and build number, configure the distribution icon and archive using an enrolled Apple Developer team.
+- Confirm the bundle identifier and signing team in project.yml. Set the release version and build number, check the AppIcon catalog in the archive and sign using an enrolled Apple Developer team.
 - Review privacy declarations and publish the support and privacy URLs. Confirm the actual distribution archive includes the notices and matches the data disclosures.
 - Check on a physical iPhone with HEIC and rotated photos, offline launch, memory pressure, PNG transparency, SVG, Files and AirPrint. Verify size with a ruler at 100% scale. Check both Turkish and English and test VoiceOver.
 - Verify TEED on device. The editor can fall back to classical outlines if the WebAssembly backend is unavailable.
