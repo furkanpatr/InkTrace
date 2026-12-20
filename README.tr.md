@@ -21,6 +21,8 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 
 Çizim ayarlarından **Realism** seçeneğini aç. İnce detay, gölge yoğunluğu ve kenar solmasını ayarla. Bu mod fotoğrafın kendi tonlarını cihazda işler. Eksik ayrıntıları yeniden çizmez. Arka planı azaltma, kenar ve merkez renklerini karşılaştırır. Konunun bir kısmını silerse kapatıp Kement kullan. Çıktıyı PNG olarak indir veya Yazdır / PDF ile al. SVG ve çizgi onarımı için Realism’i kapat.
 
+Realism, tüy ve saç yönünü hesaba katar, gölgelerdeki ince gürültüyü azaltır. Baskı eni küçüldükçe küçük dokuları sadeleştirir. Çoklu baskıda önizleme ve PNG ilk eni kullanır, yazdırırken her ölçü kendi detay düzeyini alır. Detay düzeyi 3–16 cm arasında en yakın tam santimetreye göre seçilir. Baskı ölçüsü yuvarlanmaz. Kalem ve silgi işlemleri tüm boyutlarda korunur.
+
 ## Çizerken fotoğrafı referans al
 
 **Kalem** veya **Silgi** seçince fotoğraf çizgilerin altında %25 görünür. **Referans** kaydırıcısını artırarak fotoğrafı belirginleştir, sıfıra getirerek gizle. İki araç aynı ayarı kullanır. **Stencil** sekmesi yalnızca sonucu gösterir. Referans fotoğraf PNG, SVG veya baskıya eklenmez.

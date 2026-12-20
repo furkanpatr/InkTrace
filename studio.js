@@ -283,19 +283,28 @@ function inspect(){
  }
  label.textContent=summary.join('   /   ')+tr('  (yalnızca önizleme)','  (preview only)')
 }
+// Use the first requested width for preview and PNG. Limit the number of
+// distinct bitmaps for large print batches without changing physical sizes.
+function detailWidth(cm){
+ return Number.isFinite(cm)&&cm>0?Math.max(3,Math.min(16,Math.round(cm))):12
+}
+function renderTones(canvas,cm){
+ tones??=realismLayers(gray,w,h,sourcePixels)
+ const mask=realismInk(gray,w,h,tones,...toneControls.map(s=>+s.value),checked('fadeBackground'),cm)
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(w,h)
+ for(let i=0;i<mask.length;i++){
+  const j=i*4
+  image.data[j]=image.data[j+1]=image.data[j+2]=255-mask[i]
+  image.data[j+3]=255
+ }
+ ctx.putImageData(image,0,0)
+ return mask
+}
 function draw(){
  clearTimeout(timer);timer=null
  if(!gray||busy)return
  if(realism()){
-  tones??=realismLayers(gray,w,h,sourcePixels)
-  traceMask=realismInk(gray,w,h,tones,...toneControls.map(s=>+s.value),checked('fadeBackground'))
-  const ctx=base.getContext('2d'),image=ctx.createImageData(w,h)
-  for(let i=0;i<traceMask.length;i++){
-   const j=i*4
-   image.data[j]=image.data[j+1]=image.data[j+2]=255-traceMask[i]
-   image.data[j+3]=255
-  }
-  ctx.putImageData(image,0,0)
+  traceMask=renderTones(base,detailWidth(printWidths()[0]))
   return compose()
  }
  const opts=settings(),map=checked('ai')?prediction:null
@@ -385,7 +394,10 @@ $('flip').onchange=()=>{
  show(mode)
 }
 $('purple').onchange=()=>ink.classList.toggle('purple',checked('purple'))
-$('cm').oninput=$('widths').oninput=$('multiPrint').onchange=info
+$('cm').oninput=$('widths').oninput=$('multiPrint').onchange=()=>{
+ info()
+ if(realism())update()
+}
 function mount(area,state){
  stopInference()
  traceMask=null;traceDirty=true
@@ -485,9 +497,9 @@ $('file').onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target
 window.ondragover=e=>e.preventDefault()
 window.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)load(e.dataTransfer.files[0])}
 $('example').onclick=()=>load()
-function outputCanvas(transparent=false){
+function outputCanvas(transparent=false,source=ink){
  if(timer)draw()
- if(!checked('flip')&&!transparent)return ink
+ if(!checked('flip')&&!transparent)return source
  const c=document.createElement('canvas')
  c.width=w;c.height=h
  const ctx=c.getContext('2d')
@@ -503,18 +515,36 @@ function outputCanvas(transparent=false){
   layer.getContext('2d').putImageData(data,0,0)
   ctx.drawImage(layer,0,0)
   editor.apply(ctx,true)
- }else ctx.drawImage(ink,0,0)
+ }else ctx.drawImage(source,0,0)
  return c
 }
 $('save').onclick=()=>InkExport.png(outputCanvas(checked('transparent')),checked('transparent'))
 $('svg').onclick=()=>InkExport.svg(outputCanvas(true))
+function printVariants(canvas,widths){
+ const cache=new Map([[detailWidth(widths[0]),canvas.toDataURL()]])
+ const copy=document.createElement('canvas')
+ copy.width=w;copy.height=h
+ return width=>{
+  const key=detailWidth(width)
+  if(!cache.has(key)){
+   renderTones(copy,key)
+   editor.apply(copy.getContext('2d'))
+   cache.set(key,outputCanvas(false,copy).toDataURL())
+  }
+  return cache.get(key)
+ }
+}
 $('printBtn').onclick=async()=>{
  info()
  const input=$(checked('multiPrint')?'widths':'cm')
  if(!input.validity.valid)$('printSettings').open=true
  if(!input.reportValidity())return
  $('printBtn').disabled=true
- try{await InkExport.print(outputCanvas(),printWidths(),$('lang').value)}
+ try{
+  const canvas=outputCanvas(),widths=printWidths()
+  const variants=realism()&&widths.length>1?printVariants(canvas,widths):null
+  await InkExport.print(canvas,widths,$('lang').value,variants)
+ }
  catch{status(tr('Baskı hazırlanamadı.','Could not prepare print.'))}
  finally{$('printBtn').disabled=busy}
 }

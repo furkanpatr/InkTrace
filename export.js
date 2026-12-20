@@ -121,7 +121,7 @@
     return pages
   }
 
-  async function print(canvas, widths, lang = 'tr') {
+  async function print(canvas, widths, lang = 'tr', variants = null) {
     widths = Array.isArray(widths) ? widths : [Number(widths)]
     const pages = plan(widths, canvas.width, canvas.height)
     const en = lang.startsWith('en')
@@ -160,7 +160,7 @@
     }
     container.replaceChildren()
     // Share one decoded bitmap across copies, including clipped oversized tiles.
-    const shared = widths.length > 1 ? canvas.toDataURL() : null
+    const shared = widths.length > 1 && !variants ? canvas.toDataURL() : null
     for (const [index, {tiles}] of pages.entries()) {
       const page = document.createElement('section')
       page.className = 'printPage'
@@ -181,9 +181,9 @@
         tile.style.height = th + 'cm'
         tile.style.left = (0.5 + left) + 'cm'
         tile.style.top = (0.4 + top) + 'cm'
-        if (shared) {
+        if (shared || variants) {
           const img = new Image()
-          img.src = shared
+          img.src = variants ? variants(width) : shared
           img.style.cssText = `width:${width}cm;height:${height}cm;left:${-x}cm;top:${-y}cm`
           tile.append(img)
         } else {
@@ -222,7 +222,7 @@
       page.append(marks,label)
       container.append(page)
     }
-    if (shared) await Promise.all([...container.querySelectorAll('img')].map(img => img.decode()))
+    if (shared || variants) await Promise.all([...container.querySelectorAll('img')].map(img => img.decode()))
     window.print()
   }
 

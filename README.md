@@ -21,6 +21,8 @@ Edits stay in this tab. Download your work before reloading or switching photos.
 
 Enable **Realism** to adjust fine detail, shading and edge fade. Processing uses the original photo on your device and cannot reconstruct missing details. Background reduction compares border and centre colours. If it removes part of the subject, turn it off and use the lasso. Export to PNG or Print / PDF. Switch Realism off for SVG and line repair.
 
+Realism follows hair and fur direction, smooths noise in shadows and simplifies texture for smaller prints. Preview and PNG use the first width in a batch. Each printed size uses its own detail level, selected by the nearest whole centimetre from 3 to 16 cm. Actual print dimensions stay exact. Pen and eraser edits apply to every size.
+
 ## Trace over the photo
 
 Select **Pen** or **Eraser** to see the photo beneath the strokes at 25% opacity. Increase **Reference** for a clearer photo or set it to zero to hide it. Both tools share this setting. Select **Stencil** to review the result alone. The reference never appears in PNG, SVG or print output.

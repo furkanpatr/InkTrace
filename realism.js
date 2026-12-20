@@ -34,24 +34,53 @@ function realismLayers(gray,w,h,rgba){
   let left=gray.length*q
   for(let i=0;i<256;i++)if((left-=hist[i])<=0)return i
  }
- const background=borderMask(rgba,w,h,blur)
- return {fine,mid,broad,background,low:Math.min(55,quantile(.018)),high:Math.max(178,quantile(.96))}
+ const background=borderMask(rgba,w,h,blur,gray,fine)
+ // A strand is continuous along its axis and has contrast across it.
+ // Compare opposite samples to distinguish that pattern from isolated grain.
+ const strands=new Int8Array(gray.length)
+ const step=Math.max(1,Math.round(scale*.8))
+ const axes=[step,w*step,(w+1)*step,(w-1)*step]
+ for(let y=step;y<h-step;y++)for(let x=step;x<w-step;x++){
+  const i=y*w+x, v=gray[i]
+  let best=0
+  for(let k=0;k<4;k++){
+   const along=axes[k],across=axes[k^1]
+   const error=Math.abs(v-gray[i-along])+Math.abs(v-gray[i+along])
+   const a=gray[i-across]-v,b=gray[i+across]-v
+   if(a*b<=0)continue
+   const signal=Math.min(Math.abs(a),Math.abs(b))-.55*error
+   if(signal>Math.abs(best))best=a>0?signal:-signal
+  }
+  strands[i]=Math.round(Math.max(-48,Math.min(48,best)))
+ }
+ return {fine,mid,broad,background,strands,low:Math.min(55,quantile(.018)),high:Math.max(178,quantile(.96))}
 }
 
 // Compare border colours with the centre. Flood only from the outside,
 // so matching details enclosed by the subject survive.
-function borderMask(data,w,h,blur){
+function borderMask(data,w,h,blur,gray,fine){
  const n=w*h, rim=new Float32Array(4096), core=new Float32Array(4096)
  const bins=new Uint16Array(n), queue=new Uint32Array(n), mask=new Uint8Array(n)
+ const chroma=new Uint8Array(n),grain=new Uint8Array(n)
+ let coreColour=0,rimColour=0,coreDetail=0,rimDetail=0
  let tail=0,inside=0,outside=0
  for(let i=0;i<n;i++){
   const x=i%w,y=Math.floor(i/w),j=4*i
   const bin=bins[i]=(data[j]>>4)*256+(data[j+1]>>4)*16+(data[j+2]>>4)
   const d=Math.max(Math.abs((x+.5)/w-.5),Math.abs((y+.5)/h-.5))
-  if(d>.44){rim[bin]++;outside++}
-  if(d<.22){core[bin]++;inside++}
+  chroma[i]=Math.max(data[j],data[j+1],data[j+2])-Math.min(data[j],data[j+1],data[j+2])
+  grain[i]=Math.abs(gray[i]-fine[i])
+  if(d>.44){rim[bin]++;outside++;rimColour+=chroma[i];rimDetail+=grain[i]}
+  if(d<.22){core[bin]++;inside++;coreColour+=chroma[i];coreDetail+=grain[i]}
  }
  if(!inside||!outside)return mask
+ const radius=Math.max(1,Math.round(Math.max(w,h)/175))
+ const texture=blur(grain,radius*2)
+ const focus=coreDetail/inside
+ const vivid=focus<3 && coreColour/inside>40 && coreColour/inside>3*rimColour/outside
+ const defocused=focus>5&&focus>3*rimDetail/outside&&
+  coreColour/inside>Math.max(30,1.6*rimColour/outside)
+ const darkBackdrop=rim[0]>.35*outside
  const likely=new Uint8Array(4096)
  for(let k=0;k<4096;k++){
   let a=0,b=0
@@ -64,7 +93,12 @@ function borderMask(data,w,h,blur){
   likely[k]=a/outside>.00012+1.32*b/inside
  }
  function visit(i){
-  if(!mask[i]&&likely[bins[i]]){mask[i]=1;queue[tail++]=i}
+  if(mask[i])return
+  // Keep textured dark hair and fabric against a similarly dark flat backdrop.
+  if(darkBackdrop&&texture[i]>1.2)return
+  if(vivid ? chroma[i]<coreColour/inside*.6 : likely[bins[i]]){
+   mask[i]=1;queue[tail++]=i
+  }
  }
  for(let x=0;x<w;x++){visit(x);visit(n-w+x)}
  for(let y=0;y<n;y+=w){visit(y);visit(y+w-1)}
@@ -75,8 +109,7 @@ function borderMask(data,w,h,blur){
   if(i>=w)visit(i-w)
   if(i<n-w)visit(i+w)
  }
- if(tail>.87*n||tail<.06*n)return null
- const radius=Math.max(1,Math.round(Math.max(w,h)/175))
+ if(tail>(vivid ? .97 : .87)*n||tail<.06*n)return null
  const density=blur(mask,radius*2)
  for(let i=0;i<n;i++){
   if(density[i]>.62)mask[i]=1
@@ -96,25 +129,45 @@ function borderMask(data,w,h,blur){
    if(j>=w)collect(j-w)
    if(j<n-w)collect(j+w)
   }
-  if(tail<n*.004)for(let j=0;j<tail;j++)mask[queue[j]]=1
+  const minArea=vivid ? .018 : .004
+  if(tail<n*minArea)for(let j=0;j<tail;j++)mask[queue[j]]=1
  }
  function collect(i){
   if(!mask[i]){mask[i]=2;queue[tail++]=i}
  }
  if(!mask.includes(2))return null
  for(let i=0;i<n;i++)if(mask[i]===2)mask[i]=0
+ // Refine mixed boundary pixels with local colour evidence while leaving
+ // the interior intact, including enclosed highlights and fine markings.
  const soft=blur(mask,Math.max(1,Math.round(radius*.7)))
+ for(let i=0;i<n;i++){
+  const t=soft[i]
+  if(t===0||t===1)continue
+  const bin=bins[i],a=rim[bin]/outside,b=core[bin]/inside
+  const evidence=(a-b)/(a+b+.0003)
+  soft[i]=t+t*(1-t)*evidence*.85
+ }
  // In a tight crop the subject itself contributes to the border palette.
  // Feather the mask into nearby foreground instead of cutting across it.
  let contact=0
  for(let x=0;x<w;x++)contact+=2-mask[x]-mask[n-w+x]
  for(let y=0;y<n;y+=w)contact+=2-mask[y]-mask[y+w-1]
  const closeup=Math.min(1,Math.max(0,(contact/(2*w+2*h)-.06)*8))
- if(closeup){
+ if(closeup&&!vivid&&!darkBackdrop){
   const surround=blur(mask,Math.max(2,Math.round(Math.min(w,h)*.18)))
   for(let i=0;i<n;i++){
    const keep=Math.max(0,Math.min(1,(.81-surround[i])*2.55))
    soft[i]*=1-closeup*keep
+  }
+ }
+ if(defocused&&!vivid){
+  // Fade broad out-of-focus regions, retaining smooth areas next to sharp features.
+  for(let i=0;i<n;i++)grain[i]=texture[i]>focus*.62?1:0
+  const nearDetail=blur(grain,radius*6)
+  for(let i=0;i<n;i++){
+   const quiet=Math.max(0,1-nearDetail[i]*4)
+   const flat=Math.max(0,Math.min(1,1.5-texture[i]/(focus*.48)))
+   soft[i]=Math.max(soft[i],quiet*flat*.82)
   }
  }
  return soft
@@ -122,11 +175,12 @@ function borderMask(data,w,h,blur){
 
 // Keep dark local texture in a separate layer from broad grey washes.
 // Return black ink opacity for both the paper and transparent previews.
-function realismInk(gray,w,h,layers,detail,shade,fade,clean){
- const {fine,mid,broad,low,high,background}=layers
+function realismInk(gray,w,h,layers,detail,shade,fade,clean,widthCm=12){
+ const {fine,mid,broad,low,high,background,strands}=layers
  const opacity=new Uint8ClampedArray(gray.length)
  const gain=1/(high-low)
  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+ const small=smooth((16-widthCm)/13)
  for(let y=0,i=0;y<h;y++){
   const dy=(2*y+1)/h-1
   for(let x=0;x<w;x++,i++){
@@ -134,14 +188,17 @@ function realismInk(gray,w,h,layers,detail,shade,fade,clean){
    const distance=dx*dx+dy*dy
    const feather=clean&&background ? .007 : .012
    const edge=fade?smooth((1.14-distance)/(feather*fade)):1
-   const lum=.55*fine[i]+.45*gray[i]
+   const strand=strands[i],coherent=smooth(Math.abs(strand)/9)
+   const quiet=1-smooth(Math.abs(gray[i]-fine[i])/18)
+   const blend=(.25*quiet+.55*small)*(1-.8*coherent)
+   const lum=fine[i]+.45*(1-blend)*(gray[i]-fine[i])
    const tone=Math.max(0,(high-lum)*gain)
    const light=smooth((lum-160)/80)
-   const micro=(fine[i]-gray[i])*1.25+(mid[i]-fine[i])*1.08
+   const micro=(fine[i]-gray[i])*1.25*(1-blend)+(mid[i]-fine[i])*(1.08-.28*small)
    // Lift faint strands without sharpening strong edges or flat white paper.
    const lift=light*1.65*smooth((Math.abs(micro)-.4)/2)/(1+Math.abs(micro)/12)
-   const texture=micro*(1+lift)+(broad[i]-mid[i])*.74
-   const wash=shade*.011*(tone*(.52+.48*tone)+.5*tone*Math.max(0,1-tone))
+   const texture=micro*(1+lift)+(broad[i]-mid[i])*.71+strand*(.52-.32*small)
+   const wash=shade*.011*(tone+.08*tone*(1-tone))
    const line=texture*gain*detail*.020
    const bg=clean&&background?background[i]:0
    const outline=bg*(1-bg)*.95*smooth(Math.abs(micro)/8)
