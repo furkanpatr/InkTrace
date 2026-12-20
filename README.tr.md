@@ -1,25 +1,45 @@
 # InkTrace
 
+Fotoğrafını tarayıcıda dövme şablonuna dönüştür, çizgileri elle düzelt ve tasarımı gerçek ölçüsünde A4 sayfalarına yazdır. InkTrace fotoğrafı cihazında işler. Hesap veya API anahtarı gerekmez.
+
 [**Canlı demoyu aç**](https://furkanpatr.github.io/InkTrace/) · [English](README.md)
 
-InkTrace, fotoğrafları tarayıcıda dövme şablonuna dönüştürür. Hesap, API anahtarı veya sunucu gerektirmez. İndirilen uygulama çevrimdışı çalışır. Fotoğraf cihazda işlenir.
+## İlk şablonunu oluştur
 
-## iPhone
+Canlı demoyu aç veya çevrimdışı çalışmak için depo arşivini çıkarıp `index.html` dosyasını güncel masaüstü Chrome ya da Edge ile aç. `vendor/` klasörünü aynı dizinde tut. Kurulum gerekmez.
 
-[iOS simülatör projesi](ios/README.md) ayrı bir iPhone hedefidir. Uygulama App Store veya TestFlight üzerinden henüz dağıtılmıyor. [Gizlilik](https://furkanpatr.github.io/InkTrace/privacy.html) · [Destek](https://furkanpatr.github.io/InkTrace/support.html)
+1. **Fotoğrafı seç.** En fazla 20 MB boyutunda JPG, PNG veya WebP seç. İşe kırparak başla.
+2. **Çizgileri karşılaştır.** TEED AI seçeneğini açıp kapatarak klasik konturla farkı gör. Beyaz zeminli çizimlerde **İnce çizgileri koru** seçeneğini dene.
+3. **Şablonu düzelt.** Kementle dövmenin çevresini çizerek dışarıdaki çizgileri temizle. Kalem ve silgiyle son düzeltmeleri yap.
+4. **Çıktıyı kontrol et.** Gerekirse tasarımı yatay aynala. Transferden önce özellikle düşük kontrastlı alanlardaki ince çizgileri incele.
 
-## Kullanım
+> **Çalışmanı indir.** Düzenlemeler yalnızca açık sekmede kalır. Fotoğraf değiştirmeden, sayfayı yenilemeden veya sekmeyi kapatmadan önce dosyanı kaydet. Yalnızca kullanma ve paylaşma iznin olan görsellerle çalış.
 
-Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya Edge ile aç. vendor klasörünü aynı dizinde tut. Kurulum gerekmez.
+## Çıktı biçimini seç
 
-1. En fazla 20 MB boyutunda JPG, PNG veya WebP seç. İşe kırparak başla. İptal için Kırp düğmesine tekrar bas veya Esc tuşunu kullan. Geri ile kırpmadan önceki görüntüyü ve elle yaptığın düzenlemeleri geri getirebilirsin. Sıfırla, ilk fotoğrafı ve varsayılan ayarları geri getirir.
-2. TEED AI seçimini kapatarak klasik konturu dene. Yüksek detay, model girdisinin uzun kenar sınırını 768 pikselden 1536 piksele çıkarır ve daha fazla bellek kullanır. Çalışma görseli en çok 2400 piksel uzun kenar ve 4 megapikseldir.
-3. **İnce çizgileri koru** beyaz zemindeki seyrek koyu çizimlerde otomatik açılır. Beyaz zeminde kaynak çizgileri doğrudan kullanır. Fotoğraflarda TEED veya klasik kontur çalışmaya devam eder. Seçenek, iki yanı daha açık olan ince koyu çizgileri arar. TEED açıkken cilt ayrımı da kullanılabilir. Tek piksellik noktaları da korumak için pürüz azaltmayı sıfırla. Detayı, kalınlığı ve pürüz azaltmayı ayarla. Kopukları bağla kısa boşlukları birleştirir. İnce çizgi modundaki **Kavisleri tamamla** küçük şekillerdeki kesik yayları da birleştirir. Bilerek açık bırakılan çizgilerde bu seçeneği kapat. Noktalı gölge koyu alanları noktalarla gösterir. **Kement** ile dövmenin çevresini çiz. Seçimin dışındaki stencil çizgileri silinir. Kalem ve silgiyle düzeltme yap. Geri ve İleri ile bu işlemleri değiştirebilirsin.
-4. Gerekiyorsa yatay aynala. Mor önizleme yalnız ekranda görünür. Kalem için hazır renklerden birini seç veya kendi rengini belirle. Çizimini beyaz veya şeffaf zeminli PNG olarak indir. SVG seçeneği piksel sınırlarını izleyen kapalı vektör yolları üretir.
-5. Baskı enini santimetre olarak gir. **Yazdır / PDF** ile her A4 sayfasında 18 × 27 cm alan kullanılır. En fazla 100 sayfa oluşturulur. Ölçeği %100 seç, üst ve alt bilgileri kapat. Cetvelle ölçüyü kontrol et ve parçaları köşe işaretleriyle hizala. Baskı eni PNG'nin piksel boyutlarını değiştirmez.
-   - **Baskı ve şeffaflık** bölümünde **Çoklu baskı** seçeneğini aç. Enleri santimetre cinsinden tireyle ayır (**8-9-10-11-12**). Aynı ölçüyü tekrarlayarak kopya ekle (**8-8-10**). En fazla 100 kopya, sığdıkça aynı A4 sayfasına yerleşir. Büyük boylar ayrı sayfalara bölünür.
+| Biçim | Ne zaman kullanılır? |
+| --- | --- |
+| PNG | Beyaz veya şeffaf zeminli görsel istediğinde. Piksel boyutları baskı ölçüsünü belirlemez. |
+| SVG | Çizgilerin dış sınırlarını izleyen kapalı vektör yolları için. Düzenlenebilir merkez çizgileri üretmez. Realism modunu kapat. |
+| Yazdır / PDF | Genişliği santimetre olarak belirlemek veya tasarımı birden çok A4 sayfasına bölmek için. |
 
-Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
+Mor renk yalnızca önizlemede görünür. Kalem için hazır renklerden birini seçebilir veya kendi rengini belirleyebilirsin.
+
+### A4 baskı ve çoklu kopyalar
+
+Baskı enini santimetre olarak gir. **Yazdır / PDF** ile her A4 sayfasında 18 × 27 cm alan kullanılır. En fazla 100 sayfa oluşturulur. Ölçeği %100 seç, üst ve alt bilgileri kapat. Cetvelle ölçüyü kontrol et ve parçaları köşe işaretleriyle hizala. Baskı eni PNG'nin piksel boyutlarını değiştirmez.
+
+**Baskı ve şeffaflık** bölümünde **Çoklu baskı** seçeneğini aç. Enleri santimetre cinsinden tireyle ayır (**8-9-10-11-12**). Aynı ölçüyü tekrarlayarak kopya ekle (**8-8-10**). En fazla 100 kopya, sığdıkça aynı A4 sayfasına yerleşir. Büyük boylar ayrı sayfalara bölünür.
+
+## Kırpma ve çizgi ayarları
+
+**Kırpma.** İptal için Kırp düğmesine tekrar bas veya Esc tuşunu kullan. Geri ile kırpmadan önceki görüntüyü ve elle yaptığın düzenlemeleri geri getirebilirsin. Sıfırla, ilk fotoğrafı ve varsayılan ayarları geri getirir.
+
+**Çözünürlük.** Yüksek detay, model girdisinin uzun kenar sınırını 768 pikselden 1536 piksele çıkarır ve daha fazla bellek kullanır. Çalışma görseli en çok 2400 piksel uzun kenar ve 4 megapikseldir.
+
+**İnce çizgileri koru** beyaz zemindeki seyrek koyu çizimlerde otomatik açılır. Beyaz zeminde kaynak çizgileri doğrudan kullanır. Fotoğraflarda TEED veya klasik kontur çalışmaya devam eder. Seçenek, iki yanı daha açık olan ince koyu çizgileri arar. TEED açıkken cilt ayrımı da kullanılabilir. Tek piksellik noktaları da korumak için pürüz azaltmayı sıfırla.
+
+Detayı, kalınlığı ve pürüz azaltmayı ayarla. Kopukları bağla kısa boşlukları birleştirir. İnce çizgi modundaki **Kavisleri tamamla** küçük şekillerdeki kesik yayları da birleştirir. Bilerek açık bırakılan çizgilerde bu seçeneği kapat. Noktalı gölge koyu alanları noktalarla gösterir.
 
 ## Realism · Siyah ve gri
 
@@ -54,10 +74,16 @@ Filtre çizginin iki tarafındaki parlaklık ve renk farklarını ölçer. Black
 - **Onarımları göster** eklenen çizgileri yeşille vurgular. Renkli işaretler indirme ve baskıya girmez.
 - Sadece tek bir alanı düzeltmek için otomatik bağlamayı kapat, **Bölgesel onar** aracını seç ve boşluğun çevresinde dikdörtgen çiz. Yalnızca seçimin içindeki uygun uçlar bağlanır. Geri ve İleri ile değişikliği denetle.
 
-## Testler ve lisans
+## iPhone
+
+[iOS simülatör projesi](ios/README.md) ayrı bir iPhone hedefidir. Uygulama App Store veya TestFlight üzerinden henüz dağıtılmıyor. [Gizlilik](https://furkanpatr.github.io/InkTrace/privacy.html) · [Destek](https://furkanpatr.github.io/InkTrace/support.html)
+
+## Testler
 
 `node style-cases.cjs` on tarzın sentetik çizgi testlerini özetler. Her örnekte hedef noktalar, çizgiler veya boşluklar için üç kontrol vardır. Aynı kontroller 90 derece döndürülmüş girdilerle de çalışır. Bu ölçümler gerçek dövme fotoğraflarında başarı oranı vermez.
 
 Node.js 22 veya 24 ve Chrome kurulu bir bilgisayarda önce `npm ci`, ardından `npm test` çalıştır. Edge için BROWSER_CHANNEL ortam değişkenini msedge yap. Testler gerçek yazıcı çıktısını doğrulamaz.
+
+## Lisans ve kaynaklar
 
 Uygulama kodu [MIT lisanslıdır](LICENSE). Dağıtımda [TEED](vendor/TEED-LICENSE.txt), [ONNX Runtime](vendor/ORT-LICENSE.txt) ve [üçüncü taraf bildirimlerini](vendor/ThirdPartyNotices.txt) koru. Örnek Chelsea fotoğrafı Stefan van der Walt'a aittir ve CC0 kapsamındadır. [Kaynaklar ve sürümler](README.md#license-and-credits).
