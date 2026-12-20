@@ -105,6 +105,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
             case "screen" where smoke:
                 guard let index = body["index"] as? Int, (1...10).contains(index) else { return }
                 record("SCREEN \(index)")
+                waitForCapture(index, attempts: 240)
             #endif
             default: break
             }
@@ -234,6 +235,20 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
     }
 
     #if DEBUG
+    private func waitForCapture(_ index: Int, attempts: Int) {
+        guard attempts > 0, let marker = ProcessInfo.processInfo.arguments.last,
+              marker.hasPrefix("smoke-store-"), !marker.contains("/") else { return }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let path = docs.appendingPathComponent("\(marker).\(index).done")
+        if FileManager.default.fileExists(atPath: path.path) {
+            browser.evaluateJavaScript("window.captureComplete(\(index))")
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.waitForCapture(index, attempts: attempts - 1)
+            }
+        }
+    }
+
     // Exercise the same controls as a person using the bundled sample. Only
     // the simulator host captures the screen, including the system status bar.
     private func captureStoreViews() {
@@ -245,8 +260,10 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         async function shot(bottom=false){
           window.scrollTo(0,bottom?document.body.scrollHeight:0)
           await pause(1100)
-          window.webkit.messageHandlers.ink.postMessage({action:'screen',index:++index})
-          await pause(5500)
+          await new Promise(resolve=>{
+            window.captureComplete=value=>{if(value===index)resolve()}
+            window.webkit.messageHandlers.ink.postMessage({action:'screen',index:++index})
+          })
         }
         for(const language of ['tr','en']){
           $('lang').value=language

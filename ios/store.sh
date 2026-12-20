@@ -20,6 +20,7 @@ for i in {1..10}; do
   grep -qx "SCREEN $i" "$container/Documents/$marker" || { cat "$container/Documents/$marker"; exit 1; }
   xcrun simctl io "$device" screenshot --type=jpeg "$out"
   grep -qx "SCREEN $i" "$container/Documents/$marker"
+  touch "$container/Documents/$marker.$i.done"
   props=$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$out")
   echo "$props"
   grep -q 'pixelWidth: 1320' <<<"$props"

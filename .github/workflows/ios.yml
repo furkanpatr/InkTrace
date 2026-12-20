@@ -14,7 +14,7 @@ permissions:
 jobs:
   simulator:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +38,7 @@ jobs:
           retention-days: 5
           if-no-files-found: error
       - name: Run offline editor and export checks
-        timeout-minutes: 14
+        timeout-minutes: 19
         env:
           STORE_SHOTS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]')) && '1' || '0' }}
         run: bash ios/simulator.sh test
