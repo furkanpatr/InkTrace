@@ -103,7 +103,21 @@ function borderMask(data,w,h,blur){
  }
  if(!mask.includes(2))return null
  for(let i=0;i<n;i++)if(mask[i]===2)mask[i]=0
- return blur(mask,Math.max(1,Math.round(radius*.7)))
+ const soft=blur(mask,Math.max(1,Math.round(radius*.7)))
+ // In a tight crop the subject itself contributes to the border palette.
+ // Feather the mask into nearby foreground instead of cutting across it.
+ let contact=0
+ for(let x=0;x<w;x++)contact+=2-mask[x]-mask[n-w+x]
+ for(let y=0;y<n;y+=w)contact+=2-mask[y]-mask[y+w-1]
+ const closeup=Math.min(1,Math.max(0,(contact/(2*w+2*h)-.06)*8))
+ if(closeup){
+  const surround=blur(mask,Math.max(2,Math.round(Math.min(w,h)*.18)))
+  for(let i=0;i<n;i++){
+   const keep=Math.max(0,Math.min(1,(.81-surround[i])*2.55))
+   soft[i]*=1-closeup*keep
+  }
+ }
+ return soft
 }
 
 // Keep dark local texture in a separate layer from broad grey washes.
@@ -117,14 +131,22 @@ function realismInk(gray,w,h,layers,detail,shade,fade,clean){
   const dy=(2*y+1)/h-1
   for(let x=0;x<w;x++,i++){
    const dx=(2*x+1)/w-1
-   const edge=fade?smooth((1.14-dx*dx-dy*dy)/(.012*fade)):1
-   const tone=Math.max(0,(high-.55*fine[i]-.45*gray[i])*gain)
-   const texture=(fine[i]-gray[i])*1.25+(mid[i]-fine[i])*1.08+(broad[i]-mid[i])*.74
-   const wash=shade*.011*tone*(.52+.48*tone)
+   const distance=dx*dx+dy*dy
+   const feather=clean&&background ? .007 : .012
+   const edge=fade?smooth((1.14-distance)/(feather*fade)):1
+   const lum=.55*fine[i]+.45*gray[i]
+   const tone=Math.max(0,(high-lum)*gain)
+   const light=smooth((lum-160)/80)
+   const micro=(fine[i]-gray[i])*1.25+(mid[i]-fine[i])*1.08
+   // Lift faint strands without sharpening strong edges or flat white paper.
+   const lift=light*1.65*smooth((Math.abs(micro)-.4)/2)/(1+Math.abs(micro)/12)
+   const texture=micro*(1+lift)+(broad[i]-mid[i])*.74
+   const wash=shade*.011*(tone*(.52+.48*tone)+.5*tone*Math.max(0,1-tone))
    const line=texture*gain*detail*.020
    const bg=clean&&background?background[i]:0
-   const outline=bg*(1-bg)*.95
-   opacity[i]=255*edge*Math.min(1,Math.max(0,wash+line)*(1-smooth(bg))+outline)
+   const outline=bg*(1-bg)*.95*smooth(Math.abs(micro)/8)
+   const ink=line>=0?wash+line:wash+line/(1-line/(wash+.001))
+   opacity[i]=255*edge*Math.min(1,Math.max(0,ink)*(1-smooth(bg))+outline)
   }
  }
  return opacity

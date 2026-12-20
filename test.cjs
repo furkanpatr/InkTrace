@@ -292,6 +292,20 @@ const path = require('node:path')
   const shaded=await image()
   assert.notEqual(shaded,first)
   assert(await page.evaluate(()=>new Set(traceMask).size>100))
+  // Chelsea's chin touches the border palette. Keep fur texture below the nose.
+  assert(await page.evaluate(()=>{
+   const chin=[]
+   for(let y=263;y<282;y++)for(let x=214;x<289;x++)chin.push(traceMask[y*w+x])
+   return chin.filter(v=>v>10).length>chin.length/2 && new Set(chin).size>50
+  }))
+  assert(await page.evaluate(()=>{
+   // Low-contrast white strands should remain visible next to unmarked paper.
+   const gray=new Uint8Array(64*64).fill(255)
+   for(let y=12;y<52;y++)gray[y*64+32]=240
+   const layers=realismLayers(gray,64,64,new Uint8Array(gray.length*4))
+   const ink=realismInk(gray,64,64,layers,65,68,0,false)
+   return ink[32*64+32]>25 && ink[0]===0
+  }))
   assert(await page.isHidden('#svg'))
   assert(await page.evaluate(()=>{
    const data=outputCanvas(true).getContext('2d').getImageData(0,0,w,h).data
