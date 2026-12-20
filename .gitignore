@@ -38,6 +38,10 @@
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/ios.yml
+!/.github/workflows/app-store.yml
+!/.github/release.cjs
+!/.github/release.test.cjs
+!/.github/APP-STORE.md
 !/ios/
 /ios/*
 !/ios/*.swift
