@@ -19,7 +19,7 @@ Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya E
 5. Baskı enini santimetre olarak gir. **Yazdır / PDF** ile her A4 sayfasında 18 × 27 cm alan kullanılır. En fazla 100 sayfa oluşturulur. Ölçeği %100 seç, üst ve alt bilgileri kapat. Cetvelle ölçüyü kontrol et ve parçaları köşe işaretleriyle hizala. Baskı eni PNG'nin piksel boyutlarını değiştirmez.
    - **Baskı ve şeffaflık** bölümünde **Çoklu baskı** seçeneğini aç. Enleri santimetre cinsinden tireyle ayır (**8-9-10-11-12**). Aynı ölçüyü tekrarlayarak kopya ekle (**8-8-10**). En fazla 100 kopya, sığdıkça aynı A4 sayfasına yerleşir. Büyük boylar ayrı sayfalara bölünür.
 
-Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Fotoğrafı değiştirmeden veya sekmeyi kapatmadan önce çalışmanı indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
+Çizgileri transferden önce incele. Özellikle düşük kontrastlı bölgelerde detay kaybı olabilir. Projeler’den elle kaydettiğinde veya otomatik kaydı açtığında çalışma fotoğrafı ve düzenlemeler cihazda saklanır. Otomatik kayıt başlangıçta kapalıdır. Kapatmak eski kayıtları silmez. Projeler’den tek tek silebilirsin. Devam etmek için önizlemeye dokun. Düzenleme yaptıysan sıfırlama için onay istenir. Baskı önizlemesinde sayfaları incele ve basılı cetvelin 5 cm olduğunu doğrula. Site verilerini silmek veya gizli sekmeyi kapatmak projeleri silebilir. Önemli çıktıları ayrıca indir. Yalnız kullanım iznin olan görselleri işle ve paylaş.
 
 ## Realism · Siyah ve gri
 

@@ -31,6 +31,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(self, name: "ink")
+        config.userContentController.addScriptMessageHandler(Projects(), contentWorld: .page, name: "projects")
         browser = WKWebView(frame: .zero, configuration: config)
         browser.navigationDelegate = self
         browser.uiDelegate = self
@@ -173,8 +174,8 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         text.font = .preferredFont(forTextStyle: .body)
         text.textContainerInset = UIEdgeInsets(top: 32, left: 20, bottom: 32, right: 20)
         let policy = english ?
-            "InkTrace · Privacy\n\nPhotos are processed locally. InkTrace has no accounts, tracking or photo uploads. The current session is held in memory. Replacing the image or closing the app may lose edits. Temporary exports are removed when sharing finishes. Copies you save or send are managed by the destination app.\n\nLicenses" :
-            "InkTrace · Gizlilik\n\nFotoğraflar cihazda işlenir. InkTrace hesap açmaz, takip yapmaz ve fotoğraf yüklemez. Düzenlemeler bellekte tutulur. Fotoğraf değiştiğinde veya uygulama kapandığında kaybolabilir. Geçici çıktılar paylaşım bittiğinde silinir. Kaydettiğin veya gönderdiğin kopyaları hedef uygulamadan yönetebilirsin.\n\nLisanslar"
+            "InkTrace · Privacy\n\nPhotos are processed locally. InkTrace has no accounts, tracking or photo uploads. Saving manually or enabling autosave in Projects stores the working photo and edits on this device. Autosave starts off. Turning it off keeps existing projects. Delete them individually in Projects. Temporary exports are removed when sharing finishes. Copies you save or send are managed by the destination app.\n\nLicenses" :
+            "InkTrace · Gizlilik\n\nFotoğraflar cihazda işlenir. InkTrace hesap açmaz, takip yapmaz ve fotoğraf yüklemez. Projeler’den elle kaydettiğinde veya otomatik kaydı açtığında çalışma fotoğrafı ve düzenlemeler cihazda saklanır. Otomatik kayıt başlangıçta kapalıdır. Kapatmak eski kayıtları silmez. Projeler’den tek tek silebilirsin. Geçici çıktılar paylaşım bittiğinde silinir. Kaydettiğin veya gönderdiğin kopyaları hedef uygulamadan yönetebilirsin.\n\nLisanslar"
         let files = ["LICENSE","vendor/TEED-LICENSE.txt","vendor/ORT-LICENSE.txt","vendor/ThirdPartyNotices.txt"]
         text.text = ([policy] + files.compactMap { try? String(contentsOf: root.appendingPathComponent($0), encoding: .utf8) }).joined(separator: "\n\n")
         sheet.view = text
@@ -217,6 +218,13 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         for(let n=0;n<250 && (!gray || busy);n++)await pause()
         if(!gray || busy || !window.InkIOS || w!==451)throw Error('init')
         const teed=!!prediction
+        const id=crypto.randomUUID()
+        const meta={id,updated:Date.now(),thumb:'test',width:w,height:h,realism:false}
+        await projectStore.put(meta,{image:fixture})
+        if(!(await projectStore.list()).some(item=>item.id===id))throw Error('project list')
+        if((await projectStore.get(id.toUpperCase())).image!==fixture)throw Error('project read')
+        await projectStore.remove(id)
+        if(await projectStore.get(id)!==null || (await projectStore.list()).some(item=>item.id===id))throw Error('project delete')
         $('svg').click()
         $('realism').click()
         await InkIOS.receive(fixture,'image/png')
@@ -226,7 +234,10 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         $('save').click()
         $('multiPrint').click()
         $('widths').value='8-9-10-11-12'
-        await $('printBtn').onclick()
+        const printing=$('printBtn').onclick()
+        for(let n=0;n<50 && !$('confirmPrint');n++)await pause()
+        $('confirmPrint').click()
+        await printing
         window.webkit.messageHandlers.ink.postMessage({action:'tested',teed,reason:String(window.edgeFailure||'').slice(0,400)})
         """, arguments: ["fixture": png.base64EncodedString()], in: nil, in: .page) { result in
             if case .failure(let error) = result { self.record(String(describing: error)) }
@@ -256,6 +267,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
         for(let n=0;n<300 && (!gray || busy);n++)await pause(200)
         if(!prediction)throw Error('TEED unavailable')
+        $('gotIt').click()
         let index=0
         async function shot(bottom=false){
           window.scrollTo(0,bottom?document.body.scrollHeight:0)

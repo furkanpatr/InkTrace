@@ -31,6 +31,11 @@ const {pathToFileURL} = require('node:url')
   await page.check('#multiPrint')
   await page.fill('#widths','5-15-5')
   await page.tap('#printBtn')
+  await page.waitForSelector('#confirmPrint')
+  assert(await page.evaluate(()=>!messages.some(m=>m.action==='pdf') &&
+    document.querySelector('#printPreview').scrollWidth<=document.querySelector('#printPreview').clientWidth))
+  await page.tap('#confirmPrint')
+  await page.waitForFunction(()=>messages.some(m=>m.action==='pdf'))
   assert.deepEqual(await page.evaluate(()=>{
    const job=messages.pop()
    return [job.action,job.bitmaps.length,job.sheets.flat().map(t=>t.bitmap)]

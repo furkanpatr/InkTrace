@@ -8,7 +8,7 @@ fs.mkdirSync(path.join(web,'vendor'), {recursive:true})
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
 const scripts = [...html.matchAll(/<script src="([^"?]+)(?:[^"]*)"/g)].map(m=>m[1])
 const assets = ['demo.js','vendor/offline.js','edges.js','photo-ink.js','contours.js',
- 'editor.js','export.js','realism.js','studio.js']
+ 'editor.js','export.js','realism.js','storage.js','preview.js','studio.js','projects.js']
 assert.deepEqual(scripts,assets)
 for (const file of [...assets,'LICENSE','vendor/TEED-LICENSE.txt','vendor/ORT-LICENSE.txt','vendor/ThirdPartyNotices.txt']) {
  fs.copyFileSync(path.join(root,file),path.join(web,file))

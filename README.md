@@ -19,7 +19,7 @@ Download and extract the repository, then open **index.html** in a recent deskto
 5. Choose a width in centimetres and use **Print / PDF**. Each A4 sheet holds 18 × 27 cm of artwork. Print at 100%, disable headers and footers, and check the scale with a ruler. Align tiles using the marks. Maximum 100 pages. PNG pixel dimensions do not set physical print size.
    - Under **Print & transparency**, enable **Multiple copies or sizes**. Enter widths in cm separated by dashes, e.g. **8-9-10-11-12**. Repeat a width for copies (**8-8-10**). Up to 100 copies share A4 sheets where space permits. Oversized copies use separate tiles.
 
-Edits stay in this tab. Download your work before reloading or switching photos. Only use images you have permission to process and share.
+Saving manually or enabling autosave in Projects stores the working photo and edits on this device. Autosave starts off. Turning it off keeps existing projects. Delete them individually in Projects. Reopen a thumbnail to continue. Reset asks for confirmation when there are edits. Check the A4 preview and measure the 5 cm bar after printing. Clearing site data or private browsing can erase projects. Keep separate exports. Only use images you have permission to process and share.
 
 ## Realism · Black & grey
 

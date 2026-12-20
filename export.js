@@ -131,7 +131,6 @@
         'En fazla 100 A4 sayfasına sığan pozitif bir ölçü girin.')
       return
     }
-    if (window.InkIOS) return window.InkIOS.pdf(canvas, pages, variants)
     let container = document.getElementById('printPages')
     if (!container) {
       container = document.createElement('div')
@@ -144,20 +143,21 @@
       style.textContent = `
         #printPages {display:none}
         @media print {
-          @page {size:A4 portrait;margin:9mm}
+          @page {size:A4 portrait;margin:8mm}
           html,body {display:block!important;margin:0!important;padding:0!important;
             width:auto!important;height:auto!important;overflow:visible!important;background:white!important}
           body > :not(#printPages) {display:none!important}
           #printPages {display:block!important}
-          #printPages .printPage {position:relative;display:block;width:19cm;height:27.8cm;
+        }
+          #printPages .printPage {position:relative;display:block;width:19cm;height:28cm;
             margin:0 auto;break-inside:avoid;break-after:page}
           #printPages .printPage:last-child {break-after:auto}
           #printPages .printTile {position:absolute;left:5mm;top:4mm;overflow:hidden}
           #printPages canvas, #printPages img {display:block;position:absolute;max-width:none;max-height:none}
           #printPages svg {position:absolute;left:0;top:0;width:19cm;height:27.8cm}
-          #printPages small {position:absolute;bottom:0;left:0;width:100%;text-align:center;
-            font:7pt/1 sans-serif;color:black}
-        }`
+          #printPages .scaleBar {left:13cm;top:27.6cm;width:5cm;height:4mm}
+          #printPages small {position:absolute;bottom:0;left:5mm;
+            font:7pt/1 sans-serif;color:black}`
       document.head.append(style)
     }
     container.replaceChildren()
@@ -221,10 +221,15 @@
           marks.append(caption)
         }
       }
-      page.append(marks,label)
+      page.append(marks,label,window.InkPreview.ruler())
       container.append(page)
     }
     if (shared || variants) await Promise.all([...container.querySelectorAll('img')].map(img => img.decode()))
+    if (!await window.InkPreview.confirm(container, en)) return
+    if (window.InkIOS) {
+      container.replaceChildren()
+      return window.InkIOS.pdf(canvas, pages, variants)
+    }
     window.print()
   }
 

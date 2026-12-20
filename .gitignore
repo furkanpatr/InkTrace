@@ -6,6 +6,10 @@
 !/README.tr.md
 !/index.html
 !/studio.js
+!/storage.js
+!/projects.js
+!/projects.test.cjs
+!/preview.js
 !/realism.js
 !/editor.js
 !/contours.js

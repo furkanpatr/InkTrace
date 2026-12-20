@@ -131,7 +131,7 @@ window.createEditor = function createEditor({frame, stage, overlay, photo, onCro
     stage.setPointerCapture(event.pointerId)
     const start = point(event)
     drag = {id: event.pointerId, kind: mode, size, color, start, last: start,
-      x: event.clientX - dx, y: event.clientY - dy, path: new Path2D(), area: 0}
+      x: event.clientX - dx, y: event.clientY - dy, path: new Path2D(), points:[start.x,start.y], area: 0}
     if (mode === 'pan') {
       stage.style.cursor = 'grabbing'
       return
@@ -154,6 +154,7 @@ window.createEditor = function createEditor({frame, stage, overlay, photo, onCro
     if (last.x === p.x && last.y === p.y) return
     drag.area += (last.x - start.x) * (p.y - start.y) - (p.x - start.x) * (last.y - start.y)
     drag.last = p
+    drag.points.push(p.x,p.y)
     drag.path.lineTo(p.x, p.y)
     preview.clearRect(0, 0, width, height)
     paint(preview, drag, true)

@@ -8,6 +8,7 @@ targets:
     platform: iOS
     sources:
       - App.swift
+      - Projects.swift
       - Print.swift
       - Assets.xcassets
       - PrivacyInfo.xcprivacy

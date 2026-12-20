@@ -61,6 +61,21 @@ struct PrintJob: Decodable {
                         width: box.width, height: 10), withAttributes: [.font: UIFont.systemFont(ofSize: 7),
                         .foregroundColor: UIColor.black, .paragraphStyle: style])
                 }
+                // Tick centres are exactly one centimetre apart at actual size.
+                let line = UIBezierPath()
+                line.lineWidth = 0.5
+                let y = 28.75 * unit
+                line.move(to: CGPoint(x: 14 * unit, y: y))
+                line.addLine(to: CGPoint(x: 19 * unit, y: y))
+                for tick in 0...5 {
+                    let x = CGFloat(14 + tick) * unit
+                    line.move(to: CGPoint(x: x, y: y))
+                    line.addLine(to: CGPoint(x: x, y: y - 6))
+                }
+                UIColor.black.setStroke()
+                line.stroke()
+                ("5 cm" as NSString).draw(at: CGPoint(x: 13 * unit, y: y - 8),
+                    withAttributes: [.font: UIFont.systemFont(ofSize: 7), .foregroundColor: UIColor.black])
                 let footer = "InkTrace · \(index + 1)/\(sheets.count) · 100%"
                 (footer as NSString).draw(at: CGPoint(x: 1.5 * unit, y: page.height - 22),
                     withAttributes: [.font: UIFont.systemFont(ofSize: 8), .foregroundColor: UIColor.black])

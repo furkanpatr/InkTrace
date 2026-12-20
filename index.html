@@ -134,11 +134,34 @@ footer button{font-size:13px;padding:7px 10px}
  #colors label{width:100%;justify-content:center}
  #colors{gap:6px}
 }
+#guide,dialog{background:var(--panel);border:1px solid var(--line);border-radius:15px;color:inherit}
+#guide{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+#guide strong{color:#ff9971}
+#guide button{margin-left:auto;flex:none;font-size:13px}
+#projectsBtn{font-size:13px;padding:8px 10px;margin-left:auto}
+#projectsBtn[data-state=ok]:before{content:'✓ ';color:#88d9aa}
+#projectsBtn[data-state=error]:before{content:'! ';color:#ff9696}
+#projectsBtn[data-state=pending]:before{content:'… '}
+dialog{width:min(94%,480px);padding:18px;max-height:86svh;overscroll-behavior:contain}
+dialog::backdrop{background:#000a}
+#library p,#question p{color:var(--muted)}
+#library .row,aside>.row{gap:6px;flex-wrap:wrap}
+#projectList{display:grid;gap:8px}
+#projectList>div{display:flex;gap:6px}
+#projectList button:first-child{flex:1;display:flex;gap:10px;align-items:center;text-align:left;font-size:13px}
+#projectList img{width:64px;height:54px;object-fit:contain;background:white;border-radius:5px}
+#projectNotice{min-height:20px;margin:6px 0;font-size:13px}
+#projectNotice:empty{display:none}
+#showGuide{margin-top:12px;font-size:13px}
+@media(max-width:420px){#guide{align-items:start;padding:9px}#guide button{padding:7px}aside h2{font-size:15px}}
+@media print{#guide,#library,#question{display:none!important}}
 </style>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="violet" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".64" intercept=".36"/><feFuncG type="linear" slope=".85" intercept=".15"/><feFuncB type="linear" slope=".36" intercept=".64"/></feComponentTransfer></filter></svg>
 <header><h1><i aria-hidden="true">///</i> InkTrace</h1><div id="meta"></div><small><span data-en="Your photo stays on this device">Fotoğraf cihazında kalır</span></small><select id="lang" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select><button class="orange" id="upload"><span data-en="＋ Choose photo">＋ Fotoğraf seç</span></button><input type="file" accept="image/jpeg,image/png,image/webp" hidden id="file"></header>
-<main><div><article>
+<main>
+<section id="guide" hidden><div><strong data-en="Quick start">Hızlı başlangıç</strong> · <span data-en="Choose a photo and drag the divider. Refine with the pen or eraser. Enable autosave in Projects.">Fotoğraf seç ve karşılaştırma çizgisini sürükle. Kalem veya silgiyle düzelt. Otomatik kaydı Projeler’den açabilirsin.</span></div><button id="gotIt" data-en="Got it">Anladım</button></section>
+<div><article>
 <div class="bar"><div class="tabs"><button><span data-en="Original">Orijinal</span></button><button aria-pressed="true"><span data-en="Compare">Karşılaştır</span></button><button><span data-en="Stencil">Stencil</span></button></div>
 <div class="view"><button id="minus" aria-label="Uzaklaştır / Zoom out">−</button><button id="fit"><span data-en="Fit">Sığdır</span></button><button id="plus" aria-label="Yakınlaştır / Zoom in">＋</button></div>
 <div class="history"><button id="undo" aria-label="Geri al / Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"/></svg></button><button id="redo" aria-label="Yinele / Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H9a6 6 0 0 0-6 6v2"/></svg></button></div></div>
@@ -156,7 +179,8 @@ footer button{font-size:13px;padding:7px 10px}
 </div>
 <div id="colors" hidden><label><span data-en="Pen color">Kalem rengi</span> <input id="penColor" type="color" value="#000000"></label></div>
 <div role="status" id="status"></div></article>
-<aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
+<aside><div class="row"><h2><span data-en="Stencil settings">Çizim ayarları</span></h2><button id="projectsBtn" data-en="Projects">Projeler</button><button id="reset"><span data-en="Reset">Sıfırla</span></button></div>
+<div id="projectNotice" role="status" class="red"></div>
 
 <label><input type="checkbox" id="realism"><span data-en="Realism · Black & grey">Realism · Siyah ve gri</span></label>
 <div id="tonePanel" hidden>
@@ -223,4 +247,12 @@ footer button{font-size:13px;padding:7px 10px}
 </details>
 <div class="actions"><button id="printBtn"><span data-en="Print / PDF">Yazdır / PDF</span></button><button id="svg">↓ SVG</button><button class="orange" id="save">↓ PNG</button></div></aside></div></main>
 <footer><span><span data-en="JPG, PNG or WebP · Up to 20 MB">JPG, PNG veya WebP · En fazla 20 MB</span></span><button id="example"><span data-en="Open sample">Örnek fotoğrafı aç</span></button></footer>
-<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=6"></script><script src="export.js?v=4"></script><script src="realism.js?v=4"></script><script src="studio.js?v=17"></script></body></html>
+<dialog id="library" aria-labelledby="libraryTitle">
+<div class="row"><h2 id="libraryTitle" data-en="My projects">Projelerim</h2><button id="closeLibrary" data-en="Close">Kapat</button></div>
+<p data-en="The working photo and edits stay on this device. Clearing app or site data removes them.">Çalışma fotoğrafı ve düzenlemeler bu cihazda kalır. Uygulama veya site verileri temizlenirse silinir.</p>
+<div class="row"><label><input type="checkbox" id="autoSave"><span data-en="Autosave">Otomatik kaydet</span></label><button class="orange" id="saveProject" data-en="Save now">Şimdi kaydet</button></div>
+<p role="status" id="libraryStatus"></p><div id="projectList"></div>
+<button id="showGuide" data-en="Quick start">Hızlı başlangıç</button>
+</dialog>
+<dialog id="question" aria-labelledby="askTitle"><h2 id="askTitle"></h2><p id="askBody"></p><div class="row"><button autofocus id="cancelAction" data-en="Cancel">Vazgeç</button><button id="confirmAction" class="orange"></button></div></dialog>
+<script src="demo.js"></script><script src="vendor/offline.js"></script><script src="edges.js"></script><script src="photo-ink.js?v=6"></script><script src="contours.js?v=11"></script><script src="editor.js?v=7"></script><script src="export.js?v=6"></script><script src="realism.js?v=4"></script><script src="storage.js"></script><script src="preview.js"></script><script src="studio.js?v=18"></script><script src="projects.js"></script></body></html>

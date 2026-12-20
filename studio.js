@@ -44,6 +44,7 @@ const past=[], future=[]
 const editor=createEditor({frame,stage,overlay:$('overlay'),photo,onCrop:crop,onRepair:repairArea,onChange(newEdit){
  if(newEdit)future.length=0
  compose()
+ window.projects?.changed()
 }})
 function status(message){
  const hints={
@@ -177,6 +178,7 @@ function restoreCrop(from,to){
  to.push(snapshot())
  const state=from.pop()
  mount(state.region,state)
+ window.projects.changed()
 }
 $('undo').onclick=()=>{
  if(beforeCrop)return cancelCrop()
@@ -422,7 +424,7 @@ function mount(area,state){
  suggested=paper?'auto':suggestStyle(gray,w,h,subjectBounds,sourcePixels)
  showSuggestion()
  if(!state&&!sample&&!paper)preset($('smart').index)
- else if($('style').value==='smart'){
+ else if(!state?.saved&&$('style').value==='smart'){
   if(paper)preset(0)
   else{
    // Re-evaluate a new crop without undoing manual slider or cleanup edits.
@@ -450,6 +452,7 @@ function crop(x,y,width,height){
  past.push(previous)
  future.length=0
  mount({x:region.x+x,y:region.y+y,width,height},{mode:previous.mode,split:previous.split,lineArt:previous.lineArt})
+ window.projects.changed()
 }
 function reset(){
  if(!original)return
@@ -464,7 +467,7 @@ function reset(){
  past.length=future.length=0
  preset(0);mount({x:0,y:0,width:original.width,height:original.height})
 }
-$('reset').onclick=()=>{
+function resetStudio(){
  $('realism').checked=false
  $('fadeBackground').checked=true
  for(const s of toneControls)s.value=s.defaultValue
@@ -485,12 +488,14 @@ async function load(file){
   c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
   const ctx=c.getContext('2d')
   ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
+  if(original&&(!await window.projects.beforeSwitch()||id!==version))return
   original=c;sample=!file
  }catch{
   if(id===version)status(tr('Görsel açılamadı.','Unable to open image.'))
   return
  }finally{if(file)URL.revokeObjectURL(url)}
  reset()
+ window.projects?.start()
 }
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''}

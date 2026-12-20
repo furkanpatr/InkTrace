@@ -1,1 +1,1 @@
-{"name":"inktrace-studio","version":"1.0.0","private":true,"license":"MIT","scripts":{"test":"node --test contours.test.cjs style-cases.test.cjs ink.test.cjs && node test.cjs"},"devDependencies":{"playwright-core":"1.66.0"}}
+{"name":"inktrace-studio","version":"1.0.0","private":true,"license":"MIT","scripts":{"test":"node --test contours.test.cjs style-cases.test.cjs ink.test.cjs && node test.cjs && node projects.test.cjs"},"devDependencies":{"playwright-core":"1.66.0"}}

@@ -1,6 +1,6 @@
 # InkTrace for iPhone
 
-The iPhone app bundles the studio, model and runtime. No GitHub Pages connection is required. The system photo picker supplies the selected image. ImageIO normalizes its orientation and limits its long edge to 2400 pixels. PNG, SVG and A4 PDF files open in the iOS share sheet. Use Files to save a copy or Print for AirPrint. Save before changing photos or leaving the app. There is no persistent project store.
+The iPhone app bundles the studio, model and runtime. No GitHub Pages connection is required. The system photo picker supplies the selected image. ImageIO normalizes its orientation and limits its long edge to 2400 pixels. PNG, SVG and A4 PDF files open in the iOS share sheet. Use Files to save a copy or Print for AirPrint. Saving manually or enabling autosave in Projects stores the working photo and edits on this device. Autosave starts off. Turning it off keeps existing projects. Delete them individually in Projects. Private project files in Application Support are excluded from backups. Check the print preview and measure the 5 cm bar on the physical print.
 
 ## Simulator
 
