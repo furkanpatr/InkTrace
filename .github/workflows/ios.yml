@@ -43,7 +43,7 @@ jobs:
           STORE_SHOTS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]')) && '1' || '0' }}
         run: bash ios/simulator.sh test
       - name: Save localized iPhone screenshots
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]')
+        if: always() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store]'))
         uses: actions/upload-artifact@v4
         with:
           name: InkTrace-Store

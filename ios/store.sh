@@ -13,14 +13,14 @@ for i in {1..10}; do
   lang=tr-TR
   if ((i > 5)); then lang=en-US; fi
   out="Store/$lang/${names[$(((i-1)%5))]}.jpg"
-  for n in {1..100}; do
+  for n in {1..480}; do
     if grep -qsx "SCREEN $i" "$container/Documents/$marker"; then break; fi
     sleep .5
   done
   grep -qx "SCREEN $i" "$container/Documents/$marker" || { cat "$container/Documents/$marker"; exit 1; }
   xcrun simctl io "$device" screenshot --type=jpeg "$out"
   grep -qx "SCREEN $i" "$container/Documents/$marker"
-  touch "$container/Documents/$marker.$i.done"
+  if ((i<10)); then touch "$container/Documents/$marker.$i.done"; fi
   props=$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$out")
   echo "$props"
   grep -q 'pixelWidth: 1320' <<<"$props"

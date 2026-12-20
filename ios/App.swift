@@ -105,7 +105,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
             case "screen" where smoke:
                 guard let index = body["index"] as? Int, (1...10).contains(index) else { return }
                 record("SCREEN \(index)")
-                waitForCapture(index, attempts: 240)
+                waitForCapture(index, attempts: 1440)
             #endif
             default: break
             }
