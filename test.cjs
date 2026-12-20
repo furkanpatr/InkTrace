@@ -306,6 +306,21 @@ const path = require('node:path')
    const ink=realismInk(gray,64,64,layers,65,68,0,false)
    return ink[32*64+32]>25 && ink[0]===0 && layers.strands[32*64+32]>0
   }))
+  // A detached patch larger than the old noise threshold should disappear
+  // without erasing the same colour inside the main subject.
+  assert(await page.evaluate(()=>{
+   const gray=new Uint8Array(200*200).fill(230)
+   const rgba=new Uint8Array(4*gray.length)
+   for(let y=0;y<200;y++)for(let x=0;x<200;x++){
+    const i=y*200+x
+    if((x>=55&&x<145&&y>=55&&y<145)||(x>=15&&x<35&&y>=90&&y<110))gray[i]=60
+    rgba.fill(gray[i],4*i,4*i+3)
+   }
+   const layers=realismLayers(gray,200,200,rgba)
+   const cleaned=realismInk(gray,200,200,layers,65,68,0,true)
+   const full=realismInk(gray,200,200,layers,65,68,0,false)
+   return cleaned[20025]===0&&full[20025]>50&&cleaned[20100]===full[20100]
+  }))
   assert(await page.isHidden('#svg'))
   assert(await page.evaluate(()=>{
    const data=outputCanvas(true).getContext('2d').getImageData(0,0,w,h).data

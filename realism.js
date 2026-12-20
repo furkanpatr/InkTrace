@@ -34,7 +34,6 @@ function realismLayers(gray,w,h,rgba){
   let left=gray.length*q
   for(let i=0;i<256;i++)if((left-=hist[i])<=0)return i
  }
- const background=borderMask(rgba,w,h,blur,gray,fine)
  // A strand is continuous along its axis and has contrast across it.
  // Compare opposite samples to distinguish that pattern from isolated grain.
  const strands=new Int8Array(gray.length)
@@ -53,21 +52,25 @@ function realismLayers(gray,w,h,rgba){
   }
   strands[i]=Math.round(Math.max(-48,Math.min(48,best)))
  }
+ const background=borderMask(rgba,w,h,blur,gray,fine,strands)
  return {fine,mid,broad,background,strands,low:Math.min(55,quantile(.018)),high:Math.max(178,quantile(.96))}
 }
 
 // Compare border colours with the centre. Flood only from the outside,
 // so matching details enclosed by the subject survive.
-function borderMask(data,w,h,blur,gray,fine){
+function borderMask(data,w,h,blur,gray,fine,strands){
  const n=w*h, rim=new Float32Array(4096), core=new Float32Array(4096)
  const bins=new Uint16Array(n), queue=new Uint32Array(n), mask=new Uint8Array(n)
  const chroma=new Uint8Array(n),grain=new Uint8Array(n)
  let coreColour=0,rimColour=0,coreDetail=0,rimDetail=0
+ let coreRG=0,rimRG=0
  let tail=0,inside=0,outside=0
  for(let i=0;i<n;i++){
   const x=i%w,y=Math.floor(i/w),j=4*i
   const bin=bins[i]=(data[j]>>4)*256+(data[j+1]>>4)*16+(data[j+2]>>4)
   const d=Math.max(Math.abs((x+.5)/w-.5),Math.abs((y+.5)/h-.5))
+  if(d>.44)rimRG+=data[j]-data[j+1]
+  if(d<.22)coreRG+=data[j]-data[j+1]
   chroma[i]=Math.max(data[j],data[j+1],data[j+2])-Math.min(data[j],data[j+1],data[j+2])
   grain[i]=Math.abs(gray[i]-fine[i])
   if(d>.44){rim[bin]++;outside++;rimColour+=chroma[i];rimDetail+=grain[i]}
@@ -81,6 +84,7 @@ function borderMask(data,w,h,blur,gray,fine){
  const defocused=focus>5&&focus>3*rimDetail/outside&&
   coreColour/inside>Math.max(30,1.6*rimColour/outside)
  const darkBackdrop=rim[0]>.35*outside
+ const busyRim=rimDetail/outside>focus && rimDetail/outside>4
  const likely=new Uint8Array(4096)
  for(let k=0;k<4096;k++){
   let a=0,b=0
@@ -115,27 +119,60 @@ function borderMask(data,w,h,blur,gray,fine){
   if(density[i]>.62)mask[i]=1
   if(density[i]<.28)mask[i]=0
  }
- // Discard small isolated background remnants without touching enclosed
- // details such as pupils or markings within the main foreground.
+ // Track connected foreground regions. Only reject peripheral fragments
+ // when there is a clear central subject to compare them with.
+ let anchor=0,anchorSize=0
+ const fragments=[]
  for(let i=0;i<n;i++){
   if(mask[i])continue
   mask[i]=2
   queue[0]=i
   tail=1
+  let central=0
   for(let head=0;head<tail;head++){
    const j=queue[head]
+   if(Math.abs(j%w-w/2)<.22*w&&Math.abs(Math.floor(j/w)-h/2)<.22*h)central++
    if(j%w)collect(j-1)
    if(j%w<w-1)collect(j+1)
    if(j>=w)collect(j-w)
    if(j<n-w)collect(j+w)
   }
   const minArea=vivid ? .018 : .004
-  if(tail<n*minArea)for(let j=0;j<tail;j++)mask[queue[j]]=1
+  if(tail<n*minArea){
+   for(let j=0;j<tail;j++)mask[queue[j]]=1
+  }else if(central>anchor){
+   anchor=central;anchorSize=tail
+  }else if(!central)fragments.push({start:i,size:tail})
  }
  function collect(i){
   if(!mask[i]){mask[i]=2;queue[tail++]=i}
  }
  if(!mask.includes(2))return null
+ // Estimate crop contact before discarding fragments, so clearing one edge
+ // cannot change how strongly the opposite edge is feathered.
+ let contact=0
+ for(let x=0;x<w;x++)contact+=(mask[x]===2)+(mask[n-w+x]===2)
+ for(let y=0;y<n;y+=w)contact+=(mask[y]===2)+(mask[y+w-1]===2)
+ if(anchor>inside*.2){
+  for(const {start,size} of fragments){
+   // In monochrome portraits, disconnected clothes may flank a pale beard.
+   const portraitLike=coreColour/inside<15 && focus>3
+   const limit=vivid ? .45 : busyRim ? .12 : portraitLike ? .025 : .05
+   if(size>anchorSize*limit)continue
+   mask[start]=1
+   tail=1;queue[0]=start
+   for(let head=0;head<tail;head++){
+    const j=queue[head]
+    if(j%w)discard(j-1)
+    if(j%w<w-1)discard(j+1)
+    if(j>=w)discard(j-w)
+    if(j<n-w)discard(j+w)
+   }
+  }
+ }
+ function discard(i){
+  if(mask[i]===2){mask[i]=1;queue[tail++]=i}
+ }
  for(let i=0;i<n;i++)if(mask[i]===2)mask[i]=0
  // Refine mixed boundary pixels with local colour evidence while leaving
  // the interior intact, including enclosed highlights and fine markings.
@@ -149,25 +186,77 @@ function borderMask(data,w,h,blur,gray,fine){
  }
  // In a tight crop the subject itself contributes to the border palette.
  // Feather the mask into nearby foreground instead of cutting across it.
- let contact=0
- for(let x=0;x<w;x++)contact+=2-mask[x]-mask[n-w+x]
- for(let y=0;y<n;y+=w)contact+=2-mask[y]-mask[y+w-1]
  const closeup=Math.min(1,Math.max(0,(contact/(2*w+2*h)-.06)*8))
- if(closeup&&!vivid&&!darkBackdrop){
+ if(closeup&&!vivid&&!darkBackdrop&&!busyRim){
   const surround=blur(mask,Math.max(2,Math.round(Math.min(w,h)*.18)))
   for(let i=0;i<n;i++){
    const keep=Math.max(0,Math.min(1,(.81-surround[i])*2.55))
    soft[i]*=1-closeup*keep
   }
  }
- if(defocused&&!vivid){
-  // Fade broad out-of-focus regions, retaining smooth areas next to sharp features.
-  for(let i=0;i<n;i++)grain[i]=texture[i]>focus*.62?1:0
-  const nearDetail=blur(grain,radius*6)
+ // Grass and other textured surrounds may contain small colour islands
+ // touching the silhouette. Test their neighbourhood against the core palette.
+ if(busyRim){
+  const difference=coreRG/inside-rimRG/outside
   for(let i=0;i<n;i++){
-   const quiet=Math.max(0,1-nearDetail[i]*4)
-   const flat=Math.max(0,Math.min(1,1.5-texture[i]/(focus*.48)))
-   soft[i]=Math.max(soft[i],quiet*flat*.82)
+   const k=bins[i]
+   const chromatic=(data[i*4]-data[i*4+1]-rimRG/outside)*Math.sign(difference)
+   grain[i]=Math.abs(difference)>18 ? +(chromatic>Math.abs(difference)*.55)
+    : +(core[k]/inside>rim[k]/outside+.0001)
+  }
+  const support=blur(grain,radius*3)
+  const nearby=blur(mask,radius*6)
+  for(let i=0;i<n;i++){
+   grain[i]=+(nearby[i]>.45 && texture[i]<focus*.55 && gray[i]>105)
+  }
+  const lowContrast=blur(grain,radius*2)
+  for(let i=0;i<n;i++){
+   const away=Math.max(0,Math.min(1,1.5-support[i]*4))
+   // A blurred patch at the frame edge can share the subject's colours.
+   const x=i%w,y=Math.floor(i/w)
+   const margin=Math.min(x,w-1-x,y,h-1-y)
+   const border=Math.max(0,1-margin/(radius*14))
+   const blurred=Math.max(0,1-texture[i]/focus)
+   const peripheral=Math.max(0,Math.min(1,(nearby[i]-.25)*3))
+   const pale=Math.max(0,Math.min(1,(gray[i]-80)/50))
+   const flat=Math.min(1,lowContrast[i]*2.4)
+   soft[i]=Math.max(soft[i],away*pale,border*blurred,peripheral*flat*pale)
+  }
+ }
+ if(defocused&&!vivid){
+  // Sparse edges (a shelf or a whisker) do not imply an entire patch
+  // is in focus. Estimate support from a denser field of local detail.
+  for(let i=0;i<n;i++)grain[i]=grain[i]>focus*.42?1:0
+  const nearDetail=blur(grain,radius*3)
+  // Learn the colour of in-focus texture, rather than treating a single
+  // sharp whisker as proof that the wall behind it is foreground.
+  const focused=new Float32Array(4096),total=new Uint32Array(4096)
+  for(let i=0;i<n;i++){
+   total[bins[i]]++
+   if(nearDetail[i]>.5)focused[bins[i]]++
+  }
+  for(let i=0;i<n;i++){
+   const k=bins[i]
+   grain[i]=Math.round(255*Math.min(1,(focused[k]+1)*1.65/(total[k]+4)))
+  }
+  const colour=blur(grain,radius*2)
+  // Estimate the local backdrop without giving thin bright strands extra weight.
+  const local=blur(gray,radius*3)
+  for(let i=0;i<n;i++){
+   const support=.25*nearDetail[i]+.55*colour[i]/255+.20*local[i]/255
+   const falloff=Math.max(0,Math.min(1,(.57-support)/.22))
+   soft[i]=Math.max(soft[i],falloff*falloff*(3-2*falloff))
+  }
+  // Smooth away isolated patches but retain narrow, well aligned light
+  // strokes (e.g. whiskers) near the boundary of the subject.
+  for(let i=0;i<n;i++)grain[i]=soft[i]<.35?1:0
+  const proximity=blur(grain,radius*5)
+  for(let i=0;i<n;i++){
+   const distance=Math.max(0,1-proximity[i]*7)
+   soft[i]=Math.max(soft[i],distance)
+   if(strands[i]<-10&&gray[i]>local[i]+18&&proximity[i]>.01){
+    soft[i]=Math.min(soft[i],.68)
+   }
   }
  }
  return soft
