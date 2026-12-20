@@ -1,25 +1,45 @@
 # InkTrace
 
+Turn a photo into a tattoo stencil, refine the lines by hand and print the design at the size you choose. InkTrace processes images in your browser. No account or API key is required.
+
 [**Try the live demo**](https://furkanpatr.github.io/InkTrace/) · [Türkçe](README.tr.md)
 
-Turn a photo into a tattoo stencil in your browser. The downloaded app runs offline, with no account, API key or server. Image processing happens on the device. Works best with clear, high-contrast subjects. Review fine details before transferring a design.
+## Create your first stencil
 
-## iPhone
+Open the live demo or download and extract the repository for offline use. Open `index.html` in a recent desktop version of Chrome or Edge. Keep `vendor/` beside it and select **English** in the header. No build or installation is required.
 
-The [iOS simulator project](ios/README.md) bundles the offline studio. It is not yet distributed through TestFlight or the App Store. [Privacy](https://furkanpatr.github.io/InkTrace/privacy.html#en) · [Support](https://furkanpatr.github.io/InkTrace/support.html#en)
+1. **Import a photo.** Drop a JPEG, PNG or WebP file up to 20 MB. Start with a clear, high-contrast subject and crop before drawing.
+2. **Compare outlines.** Toggle **TEED AI** to compare the model with classic contours. For drawings on white paper, try **Keep fine ink**.
+3. **Refine the stencil.** Trace around the subject with **Lasso** to clear marks outside it. Use the pen, eraser, undo and redo for smaller corrections.
+4. **Check the result.** Mirror the design if needed. Inspect fine lines and low-contrast areas before transferring it.
 
-## Start
+> **Projects** · Choose **Save now** or turn on autosave to store the working photo and edits on this device. Select a thumbnail to resume. Autosave starts off. Turning it off keeps existing projects. Delete them individually in Projects. Clearing site data can erase them, so keep separate exports. Reset asks for confirmation after edits. Only use images you have permission to process and share.
 
-Download and extract the repository, then open **index.html** in a recent desktop Chrome or Edge browser. Keep the vendor folder alongside it. Select **English** in the header. No build or installation is required.
+## Choose an output format
 
-1. Drop a JPEG, PNG or WebP (up to 20 MB). Crop before drawing. Press Crop again or Esc to cancel. Undo restores the previous crop and manual edits. Reset restores the imported image and defaults.
-2. Compare TEED with classic contours by toggling TEED AI. High detail raises the model input limit from 768 to 1536 pixels on the long edge. It uses more memory. The working image is limited to 2400 pixels per side and 4 megapixels.
-3. **Keep fine ink** automatically activates on sparse dark drawings with white backgrounds. It preserves original strokes on white backgrounds. On photos it keeps TEED or classic contours active and looks for thin strokes with lighter pixels on both sides. Skin separation remains available with TEED. Set smoothing to zero to keep even isolated dots. Adjust line width, detail, smoothing, short gap linking and optional dot shading. In fine ink mode, **Complete curves** also connects interrupted arcs on small shapes. Disable it to preserve intentional openings. Trace around the subject with **Lasso** to clear the surrounding stencil. Use the pen, eraser, undo and redo to refine it. The original photo stays intact.
-4. Mirror if required. Purple is a preview only. Pick a preset or custom pen color. Export your drawing as PNG (white or transparent background) or SVG (vector paths following the pixel grid, not editable centerlines).
-5. Choose a width in centimetres and use **Print / PDF**. Each A4 sheet holds 18 × 27 cm of artwork. Print at 100%, disable headers and footers, and check the scale with a ruler. Align tiles using the marks. Maximum 100 pages. PNG pixel dimensions do not set physical print size.
-   - Under **Print & transparency**, enable **Multiple copies or sizes**. Enter widths in cm separated by dashes, e.g. **8-9-10-11-12**. Repeat a width for copies (**8-8-10**). Up to 100 copies share A4 sheets where space permits. Oversized copies use separate tiles.
+| Format | Best for |
+| --- | --- |
+| PNG | A raster image with a white or transparent background. Pixel dimensions do not set the print size. |
+| SVG | Vector paths that follow pixel boundaries. Each path outlines a stroke. Centre lines are unavailable. Turn off Realism first. |
+| Print / PDF | Setting an exact width in centimetres or splitting a large design across A4 sheets. |
 
-Saving manually or enabling autosave in Projects stores the working photo and edits on this device. Autosave starts off. Turning it off keeps existing projects. Delete them individually in Projects. Reopen a thumbnail to continue. Reset asks for confirmation when there are edits. Check the A4 preview and measure the 5 cm bar after printing. Clearing site data or private browsing can erase projects. Keep separate exports. Only use images you have permission to process and share.
+Purple is a preview colour only. Choose a preset or custom pen colour for your drawing.
+
+### A4 printing and multiple copies
+
+Choose a width in centimetres and use **Print / PDF**. Each A4 sheet holds 18 × 27 cm of artwork. Print at 100%, disable headers and footers, and verify that the 5 cm bar in the preview measures 5 cm on paper. Align tiles using the marks. Maximum 100 pages.
+
+Under **Print & transparency**, enable **Multiple copies or sizes**. Enter widths in cm separated by dashes, e.g. **8-9-10-11-12**. Repeat a width for copies (**8-8-10**). Up to 100 copies share A4 sheets where space permits. Oversized copies use separate tiles.
+
+## Crop and line settings
+
+**Cropping.** Press Crop again or Esc to cancel. Undo restores the previous crop and manual edits. Reset restores the imported image and defaults.
+
+**Resolution.** High detail raises the model input limit from 768 to 1536 pixels on the long edge. It uses more memory. The working image is limited to 2400 pixels per side and 4 megapixels.
+
+**Keep fine ink** automatically activates on sparse dark drawings with white backgrounds. It preserves original strokes on white backgrounds. On photos it keeps TEED or classic contours active and looks for thin strokes with lighter pixels on both sides. Skin separation remains available with TEED. Set smoothing to zero to keep even isolated dots.
+
+Adjust line width, detail, smoothing, short gap linking and optional dot shading. In fine ink mode, **Complete curves** also connects interrupted arcs on small shapes. Disable it to preserve intentional openings.
 
 ## Realism · Black & grey
 
@@ -53,6 +73,10 @@ Choose a **Tattoo style** as a starting point. Fine line, portrait, botanical an
 - **Mark possible gaps** circles nearby facing tips in red. It works best on thin lines and may miss openings or flag deliberate gaps.
 - **Highlight repairs** shows added ink in green. Neither overlay appears in downloads or prints.
 - To fix just one area, turn off automatic linking, select **Repair area** and drag a rectangle around the gap. Only compatible pixels inside the selection are added. Use Undo and Redo to compare.
+
+## iPhone
+
+The [iOS simulator project](ios/README.md) bundles the offline studio. It is not yet distributed through TestFlight or the App Store. [Privacy](https://furkanpatr.github.io/InkTrace/privacy.html#en) · [Support](https://furkanpatr.github.io/InkTrace/support.html#en)
 
 ## Development
 
