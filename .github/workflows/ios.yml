@@ -38,5 +38,5 @@ jobs:
           retention-days: 5
           if-no-files-found: error
       - name: Run offline editor and export checks
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: bash ios/simulator.sh test

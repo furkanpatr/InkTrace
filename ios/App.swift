@@ -99,7 +99,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
                 let job = try PrintJob.decode(body)
                 try export("inktrace.pdf") { try job.write(to: $0) }
             case "tested" where smoke:
-                engineName = body["teed"] as? Bool == true ? "TEED" : "Classic"
+                engineName = body["teed"] as? Bool == true ? "TEED" : "Classic " + (body["reason"] as? String ?? "")
                 verify("editor")
             default: break
             }
@@ -187,7 +187,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         guard smoke else { return }
         verified.insert(stage)
         if verified.isSuperset(of: ["editor","png","svg","pdf"]) {
-            record("PASS " + engineName)
+            record((engineName == "TEED" ? "PASS " : "Fallback ") + engineName)
         } else {
             record("Verified: " + verified.sorted().joined(separator: ", "))
         }
@@ -217,7 +217,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         $('multiPrint').click()
         $('widths').value='8-9-10-11-12'
         await $('printBtn').onclick()
-        window.webkit.messageHandlers.ink.postMessage({action:'tested',teed})
+        window.webkit.messageHandlers.ink.postMessage({action:'tested',teed,reason:String(window.edgeFailure||'').slice(0,400)})
         """, arguments: ["fixture": png.base64EncodedString()], in: nil, in: .page) { result in
             if case .failure(let error) = result { self.record(String(describing: error)) }
         }

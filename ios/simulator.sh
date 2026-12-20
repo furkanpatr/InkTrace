@@ -31,6 +31,7 @@ for n in {1..55}; do
     echo " — HEIC import, offline editor, Realism, PNG, SVG and two-page A4 PDF passed"
     exit 0
   fi
+  if grep -qs '^Fallback' "$container/Documents/$marker"; then break; fi
   sleep 2
 done
 cat "$container/Documents/$marker" || true
