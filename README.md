@@ -4,6 +4,10 @@
 
 Turn a photo into a tattoo stencil in your browser. The downloaded app runs offline, with no account, API key or server. Image processing happens on the device. Works best with clear, high-contrast subjects. Review fine details before transferring a design.
 
+## iPhone
+
+The [iOS simulator project](ios/README.md) bundles the offline studio. It is not yet distributed through TestFlight or the App Store. [Privacy](https://furkanpatr.github.io/InkTrace/privacy.html#en) · [Support](https://furkanpatr.github.io/InkTrace/support.html#en)
+
 ## Start
 
 Download and extract the repository, then open **index.html** in a recent desktop Chrome or Edge browser. Keep the vendor folder alongside it. Select **English** in the header. No build or installation is required.

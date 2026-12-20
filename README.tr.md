@@ -4,6 +4,10 @@
 
 InkTrace, fotoğrafları tarayıcıda dövme şablonuna dönüştürür. Hesap, API anahtarı veya sunucu gerektirmez. İndirilen uygulama çevrimdışı çalışır. Fotoğraf cihazda işlenir.
 
+## iPhone
+
+[iOS simülatör projesi](ios/README.md) ayrı bir iPhone hedefidir. Uygulama App Store veya TestFlight üzerinden henüz dağıtılmıyor. [Gizlilik](https://furkanpatr.github.io/InkTrace/privacy.html) · [Destek](https://furkanpatr.github.io/InkTrace/support.html)
+
 ## Kullanım
 
 Arşivi bir klasöre çıkarıp **index.html** dosyasını güncel Chrome veya Edge ile aç. vendor klasörünü aynı dizinde tut. Kurulum gerekmez.

@@ -22,6 +22,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
     private let root = Bundle.main.resourceURL!.appendingPathComponent("Web")
     private var smoke = false
     private var verified = Set<String>()
+    private var engineName = "unknown"
     private var english = Locale.preferredLanguages.first?.hasPrefix("en") == true
 
     override func viewDidLoad() {
@@ -97,7 +98,9 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
             case "pdf":
                 let job = try PrintJob.decode(body)
                 try export("inktrace.pdf") { try job.write(to: $0) }
-            case "tested" where smoke: verify("editor")
+            case "tested" where smoke:
+                engineName = body["teed"] as? Bool == true ? "TEED" : "Classic"
+                verify("editor")
             default: break
             }
         } catch { failure() }
@@ -184,7 +187,7 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         guard smoke else { return }
         verified.insert(stage)
         if verified.isSuperset(of: ["editor","png","svg","pdf"]) {
-            record("PASS")
+            record("PASS " + engineName)
         } else {
             record("Verified: " + verified.sorted().joined(separator: ", "))
         }
@@ -194,19 +197,28 @@ final class Studio: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
         #if DEBUG
         guard smoke else { return }
         record("Bundled page loaded")
+        let sample = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sample.heic")
+        guard let data = try? Data(contentsOf: sample), let png = Self.thumbnail(data) else {
+            record("HEIC decoding failed")
+            return
+        }
         webView.callAsyncJavaScript("""
         const pause=()=>new Promise(resolve=>setTimeout(resolve,200))
         for(let n=0;n<250 && (!gray || busy);n++)await pause()
         if(!gray || busy || !window.InkIOS || w!==451)throw Error('init')
+        const teed=!!prediction
         $('svg').click()
         $('realism').click()
+        await InkIOS.receive(fixture,'image/png')
+        if(sample || w<400 || h<250)throw Error('HEIC import')
+        activate('compare',2)
         if(!realism() || new Set(traceMask).size<100)throw Error('tone')
         $('save').click()
         $('multiPrint').click()
         $('widths').value='8-9-10-11-12'
         await $('printBtn').onclick()
-        window.webkit.messageHandlers.ink.postMessage({action:'tested'})
-        """, arguments: [:], in: nil, in: .page) { result in
+        window.webkit.messageHandlers.ink.postMessage({action:'tested',teed})
+        """, arguments: ["fixture": png.base64EncodedString()], in: nil, in: .page) { result in
             if case .failure(let error) = result { self.record(String(describing: error)) }
         }
         #endif
